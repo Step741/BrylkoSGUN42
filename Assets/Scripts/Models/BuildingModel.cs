@@ -69,5 +69,18 @@ namespace Models
         public Vector2 CalculateStartPositionForStick() =>
             new(_buildingWithPlayer.transform.position.x + _buildingWithPlayer.transform.localScale.x * NumericConstants.Half - StickShift,
                 _buildingWithPlayer.transform.position.y + _buildingWithPlayer.transform.localScale.y * NumericConstants.Half);
+
+        public (float min, float max) GetBonusSpawnRange()
+        {
+            float currentBuildingRight =
+                _buildingWithPlayer.transform.position.x +
+                _buildingWithPlayer.transform.localScale.x * NumericConstants.Half;
+
+            float nextBuildingLeft =
+                _buildingToFollow.transform.position.x -
+                _buildingToFollow.transform.localScale.x * NumericConstants.Half;
+
+            return (currentBuildingRight, nextBuildingLeft);
+        }
     }
 }

@@ -21,6 +21,7 @@ namespace Presenters
         private readonly IGameScoreModel _gameScoreModel;
         private readonly IMessageBroker _messageBroker;
         private readonly Vector2 _startPosition;
+        private readonly IBonusModel _bonusModel;
         private Vector2 _currentStickPosition;
         private int _gameIterations;
         private Camera _camera;
@@ -30,6 +31,7 @@ namespace Presenters
             IPlayerModel playerModel, 
             IStickModel stickModel,
             IGameScoreModel gameScoreModel,
+            IBonusModel bonusModel,
             IMessageBroker broker,
             [Inject(Id = "Start")] Transform startPosition)
         {
@@ -37,6 +39,7 @@ namespace Presenters
             _playerModel = playerModel;
             _stickModel = stickModel;
             _gameScoreModel = gameScoreModel;
+            _bonusModel = bonusModel;
             _messageBroker = broker;
             _startPosition = startPosition.position;
         }
@@ -46,6 +49,7 @@ namespace Presenters
             Subscribe();
             InitializeObjectsAtStart();
             _gameScoreModel.ResetScore();
+            _bonusModel.StartNewSession();
         }
 
         public void Dispose() => Unsubscribe();
@@ -118,9 +122,15 @@ namespace Presenters
 
             _camera.transform
                 .DOMove(CalculateNewCameraPosition(), NumericConstants.Half)
-                .OnComplete(() => _messageBroker.Publish(new SetInputActiveStateMessage { IsActive = true }))
+                .OnComplete(() =>
+                {
+                    _messageBroker.Publish(new PlatformTransitionCompletedMessage());
+
+                    _messageBroker.Publish(
+                        new SetInputActiveStateMessage { IsActive = true });
+                })
                 .Play();
-            
+
             Vector3 CalculateNewCameraPosition() =>
                 new(_startPosition.x + Constants.BuildingPositionDelta * _gameIterations - Constants.BuildingPositionDelta,
                     _camera.transform.position.y,

@@ -33,5 +33,7 @@ namespace Models.Interfaces
         /// </summary>
         /// <returns>Stick position on current building</returns>
         Vector2 CalculateStartPositionForStick();
+
+        (float min, float max) GetBonusSpawnRange();
     }
 }
