@@ -199,8 +199,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 35827884ae62b2849a6cc711388f1a20, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  unitPrefab: {fileID: 6116543258511987714, guid: d37a15cc554bab04c8125a2237c8ccb5, type: 3}
-  poolSize: 50
+  unitPrefab: {fileID: -8296978972135987184, guid: d37a15cc554bab04c8125a2237c8ccb5, type: 3}
+  initialPoolSize: 50
 --- !u!114 &478403577
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -212,12 +212,12 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f91175b7efc7b574484a966c905fbb1b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: 
+  m_EditorClassIdentifier: Assembly-CSharp::MovingGroupManager
   objectsMover: {fileID: 478403576}
   startPoint: {fileID: 924268911}
   groupSize: 50
   spawnRadius: 3
-  destinationRadius: 3
+  formationSpacing: 1.25
 --- !u!1 &688567777
 GameObject:
   m_ObjectHideFlags: 0
@@ -829,6 +829,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 64
   sampleDistance: 3
+  maxRayDistance: 1000
 --- !u!4 &1828499595
 Transform:
   m_ObjectHideFlags: 0

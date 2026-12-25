@@ -1,6 +1,7 @@
 
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class MovingGroupManager : MonoBehaviour
 {
@@ -9,14 +10,13 @@ public class MovingGroupManager : MonoBehaviour
     [SerializeField] private Transform startPoint;
 
     [Header("Group Settings")]
-    [SerializeField] private int groupSize = 50;
-    [SerializeField] private float spawnRadius = 3f;
-    [SerializeField] private float destinationRadius = 3f;
+    [SerializeField, Min(1)] private int groupSize = 50;
+    [SerializeField, Min(0f)] private float spawnRadius = 3f;
+    [SerializeField, Min(0.1f)] private float formationSpacing = 1.25f;
 
-    private readonly List<MovingGroupAgent> agents =
-        new List<MovingGroupAgent>();
-
+    private readonly List<MovingGroupAgent> agents = new List<MovingGroupAgent>();
     private int reachedAgents;
+    private GUIStyle statusStyle;
 
     public int ActiveAgents => agents.Count;
     public int ReachedAgents => reachedAgents;
@@ -26,9 +26,47 @@ public class MovingGroupManager : MonoBehaviour
         StartGroup();
     }
 
+    private void Update()
+    {
+        UpdateAgents();
+        HandleKeyboardCommands();
+    }
+
+    private void UpdateAgents()
+    {
+        for (int i = 0; i < agents.Count; i++)
+        {
+            MovingGroupAgent agent = agents[i];
+
+            if (agent != null)
+                agent.CheckDestinationReached();
+        }
+    }
+
+    private void HandleKeyboardCommands()
+    {
+        if (Keyboard.current == null)
+            return;
+
+        if (Keyboard.current.gKey.wasPressedThisFrame)
+            StartGroup();
+
+        if (Keyboard.current.rKey.wasPressedThisFrame)
+            ReturnGroupToPool();
+
+        if (Keyboard.current.sKey.wasPressedThisFrame)
+            StopGroup();
+    }
+
     public void StartGroup()
     {
         if (objectsMover == null || startPoint == null)
+            return;
+
+        if (!objectsMover.IsConfigured)
+            return;
+
+        if (groupSize <= 0)
             return;
 
         if (agents.Count > 0)
@@ -43,51 +81,51 @@ public class MovingGroupManager : MonoBehaviour
                 spawnRadius,
                 out Vector3 spawnPosition))
             {
-                continue;
+                ReturnGroupToPool();
+                return;
             }
 
-            GameObject unit = objectsMover.GetObject(spawnPosition);
+            MovingGroupAgent agent = objectsMover.GetObject(spawnPosition);
 
-            if (unit == null)
-                break;
-
-            MovingGroupAgent groupAgent =
-                unit.GetComponent<MovingGroupAgent>();
-
-            if (groupAgent == null)
+            if (agent == null)
             {
-                objectsMover.ReturnObject(unit);
-                continue;
+                ReturnGroupToPool();
+                return;
             }
 
-            groupAgent.OnDestinationReached += HandleAgentReached;
-            agents.Add(groupAgent);
+            agent.DestinationReached += HandleAgentDestinationReached;
+            agents.Add(agent);
         }
     }
 
-    private void HandleAgentReached(MovingGroupAgent agent)
+    private void HandleAgentDestinationReached(MovingGroupAgent agent)
     {
         reachedAgents++;
     }
 
     public void StopGroup()
     {
-        foreach (MovingGroupAgent agent in agents)
+        for (int i = 0; i < agents.Count; i++)
         {
-            if (agent != null)
-                agent.Stop();
+            if (agents[i] != null)
+                agents[i].Stop();
         }
     }
 
     public void ReturnGroupToPool()
     {
-        foreach (MovingGroupAgent agent in agents)
+        if (objectsMover == null)
+            return;
+
+        for (int i = 0; i < agents.Count; i++)
         {
+            MovingGroupAgent agent = agents[i];
+
             if (agent == null)
                 continue;
 
-            agent.OnDestinationReached -= HandleAgentReached;
-            objectsMover.ReturnObject(agent.gameObject);
+            agent.DestinationReached -= HandleAgentDestinationReached;
+            objectsMover.ReturnObject(agent);
         }
 
         agents.Clear();
@@ -96,22 +134,59 @@ public class MovingGroupManager : MonoBehaviour
 
     public void MoveGroupTo(Vector3 destination)
     {
-        foreach (MovingGroupAgent agent in agents)
+        if (agents.Count == 0)
+            return;
+
+        reachedAgents = 0;
+
+        for (int i = 0; i < agents.Count; i++)
         {
+            MovingGroupAgent agent = agents[i];
+
             if (agent == null)
                 continue;
 
-            Vector3 agentDestination = destination;
-
-            if (Algorithms.TryGetRandomPointOnNavMesh(
+            if (!Algorithms.TryGetFormationPoint(
                 destination,
-                destinationRadius,
-                out Vector3 randomPoint))
+                i,
+                agents.Count,
+                formationSpacing,
+                out Vector3 agentDestination))
             {
-                agentDestination = randomPoint;
+                continue;
             }
 
             agent.MoveTo(agentDestination);
         }
+    }
+
+    private void OnGUI()
+    {
+        if (objectsMover == null)
+            return;
+
+        if (statusStyle == null)
+        {
+            statusStyle = new GUIStyle(GUI.skin.label);
+            statusStyle.fontSize = 14;
+            statusStyle.normal.textColor = Color.white;
+        }
+
+        GUI.Box(new Rect(10f, 10f, 370f, 78f), GUIContent.none);
+        GUI.Label(
+            new Rect(20f, 15f, 350f, 20f),
+            $"В группе: {ActiveAgents} | Свободно в пуле: {objectsMover.AvailableCount}",
+            statusStyle
+        );
+        GUI.Label(
+            new Rect(20f, 36f, 350f, 20f),
+            $"Достигли цели: {ReachedAgents}/{ActiveAgents}",
+            statusStyle
+        );
+        GUI.Label(
+            new Rect(20f, 57f, 350f, 20f),
+            "G — вызвать | R — распустить | S — остановить",
+            statusStyle
+        );
     }
 }

@@ -1,70 +1,86 @@
-
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.AI;
 
 public class ObjectsMover : MonoBehaviour
 {
     [Header("Pool Settings")]
-    [SerializeField] private GameObject unitPrefab;
-    [SerializeField] private int poolSize = 100;
+    [SerializeField] private MovingGroupAgent unitPrefab;
+    [SerializeField, Min(0)] private int initialPoolSize = 50;
 
-    private readonly Queue<GameObject> pool = new Queue<GameObject>();
+    private readonly Queue<MovingGroupAgent> pool =
+        new Queue<MovingGroupAgent>();
 
-    public int PoolCount => pool.Count;
+    private readonly HashSet<MovingGroupAgent> availableUnits =
+        new HashSet<MovingGroupAgent>();
+
+    private readonly HashSet<MovingGroupAgent> createdUnits =
+        new HashSet<MovingGroupAgent>();
+
+    public int AvailableCount => pool.Count;
+    public bool IsConfigured => unitPrefab != null;
 
     private void Awake()
     {
-        CreatePool();
+        if (unitPrefab == null)
+            return;
+
+        for (int i = 0; i < initialPoolSize; i++)
+            AddNewUnitToPool();
     }
 
-    private void CreatePool()
+    private MovingGroupAgent CreateUnit()
     {
-        for (int i = 0; i < poolSize; i++)
-        {
-            GameObject unit = Instantiate(unitPrefab, transform);
-            unit.SetActive(false);
-
-            pool.Enqueue(unit);
-        }
-    }
-
-    public GameObject GetObject(Vector3 position)
-    {
-        if (pool.Count == 0)
-        {
+        if (unitPrefab == null)
             return null;
-        }
 
-        GameObject unit = pool.Dequeue();
-
-        unit.transform.position = position;
-        unit.transform.rotation = Quaternion.identity;
-
-        unit.SetActive(true);
-
-        NavMeshAgent agent = unit.GetComponent<NavMeshAgent>();
-
-        if (agent != null && agent.isOnNavMesh)
-        {
-            agent.ResetPath();
-            agent.isStopped = false;
-        }
+        MovingGroupAgent unit = Instantiate(unitPrefab, transform);
+        unit.gameObject.SetActive(false);
+        createdUnits.Add(unit);
 
         return unit;
     }
 
-    public void ReturnObject(GameObject unit)
+    private void AddNewUnitToPool()
     {
+        MovingGroupAgent unit = CreateUnit();
+
         if (unit == null)
             return;
 
-        MoveAgent mover = unit.GetComponent<MoveAgent>();
-
-        if (mover != null)
-            mover.StopMovement();
-
-        unit.SetActive(false);
         pool.Enqueue(unit);
+        availableUnits.Add(unit);
+    }
+
+    public MovingGroupAgent GetObject(Vector3 position)
+    {
+        if (unitPrefab == null)
+            return null;
+
+        if (pool.Count == 0)
+            AddNewUnitToPool();
+
+        if (pool.Count == 0)
+            return null;
+
+        MovingGroupAgent unit = pool.Dequeue();
+        availableUnits.Remove(unit);
+
+        unit.transform.SetPositionAndRotation(position, Quaternion.identity);
+        unit.gameObject.SetActive(true);
+
+        return unit;
+    }
+
+    public void ReturnObject(MovingGroupAgent unit)
+    {
+        if (unit == null || !createdUnits.Contains(unit))
+            return;
+
+        if (availableUnits.Contains(unit))
+            return;
+
+        unit.gameObject.SetActive(false);
+        pool.Enqueue(unit);
+        availableUnits.Add(unit);
     }
 }

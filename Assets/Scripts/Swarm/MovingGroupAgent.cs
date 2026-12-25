@@ -1,71 +1,53 @@
-
-using UnityEngine;
-using UnityEngine.AI;
 using System;
+using UnityEngine;
 
 [RequireComponent(typeof(MoveAgent))]
-[RequireComponent(typeof(NavMeshAgent))]
 public class MovingGroupAgent : MonoBehaviour
 {
     private MoveAgent moveAgent;
-    private NavMeshAgent navAgent;
+    private bool destinationPending;
 
-    private bool destinationAssigned;
-    private bool hasReachedDestination;
-
-    public event Action<MovingGroupAgent> OnDestinationReached;
-
-    public bool HasReachedDestination => hasReachedDestination;
+    public event Action<MovingGroupAgent> DestinationReached;
 
     private void Awake()
     {
         moveAgent = GetComponent<MoveAgent>();
-        navAgent = GetComponent<NavMeshAgent>();
     }
 
     private void OnEnable()
     {
-        destinationAssigned = false;
-        hasReachedDestination = false;
+        destinationPending = false;
     }
 
-    private void Update()
+    private void OnDisable()
     {
-        if (!destinationAssigned || hasReachedDestination)
-            return;
-
-        if (navAgent.pathPending)
-            return;
-
-        if (navAgent.pathStatus == NavMeshPathStatus.PathInvalid)
-            return;
-
-        if (navAgent.remainingDistance <= navAgent.stoppingDistance + 0.1f)
-        {
-            if (!navAgent.hasPath || navAgent.velocity.sqrMagnitude < 0.01f)
-            {
-                hasReachedDestination = true;
-                destinationAssigned = false;
-
-                OnDestinationReached?.Invoke(this);
-            }
-        }
+        destinationPending = false;
     }
 
-    public void MoveTo(Vector3 destination)
+    public bool MoveTo(Vector3 destination)
     {
-        if (!navAgent.isOnNavMesh)
-            return;
+        if (moveAgent == null || !moveAgent.SetDestination(destination))
+            return false;
 
-        hasReachedDestination = false;
-        destinationAssigned = true;
+        destinationPending = true;
+        return true;
+    }
 
-        moveAgent.SetDestination(destination);
+    public bool CheckDestinationReached()
+    {
+        if (!destinationPending || moveAgent == null || !moveAgent.HasReachedDestination)
+            return false;
+
+        destinationPending = false;
+        DestinationReached?.Invoke(this);
+        return true;
     }
 
     public void Stop()
     {
-        destinationAssigned = false;
-        moveAgent.StopMovement();
+        destinationPending = false;
+
+        if (moveAgent != null)
+            moveAgent.StopMovement();
     }
 }

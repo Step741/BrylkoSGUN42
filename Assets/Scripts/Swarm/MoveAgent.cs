@@ -1,13 +1,38 @@
-
 using UnityEngine;
 using UnityEngine.AI;
 
 [RequireComponent(typeof(NavMeshAgent))]
 public class MoveAgent : MonoBehaviour
 {
+    private const float ArrivalDistanceTolerance = 0.1f;
+    private const float StoppedVelocitySqr = 0.01f;
+
     private NavMeshAgent agent;
 
-    public bool IsMoving => agent != null && agent.hasPath && !agent.isStopped;
+    public bool HasReachedDestination
+    {
+        get
+        {
+            if (agent == null || !agent.enabled || !agent.isOnNavMesh)
+                return false;
+
+            if (agent.pathPending || agent.pathStatus == NavMeshPathStatus.PathInvalid)
+                return false;
+
+            float remainingDistance = agent.remainingDistance;
+
+            if (float.IsInfinity(remainingDistance) || float.IsNaN(remainingDistance))
+                return false;
+
+            bool isCloseEnough =
+                remainingDistance <= agent.stoppingDistance + ArrivalDistanceTolerance;
+
+            bool hasStopped = !agent.hasPath ||
+                              agent.velocity.sqrMagnitude <= StoppedVelocitySqr;
+
+            return isCloseEnough && hasStopped;
+        }
+    }
 
     private void Awake()
     {
@@ -17,33 +42,37 @@ public class MoveAgent : MonoBehaviour
     private void OnEnable()
     {
         if (agent == null)
+            agent = GetComponent<NavMeshAgent>();
+
+        if (agent == null)
             return;
 
         agent.isStopped = false;
-        agent.ResetPath();
+
+        if (agent.isOnNavMesh)
+            agent.ResetPath();
     }
 
-    public void SetDestination(Vector3 destination)
+    private void OnDisable()
     {
-        if (agent == null || !agent.isOnNavMesh)
-            return;
+        StopMovement();
+    }
+
+    public bool SetDestination(Vector3 destination)
+    {
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh)
+            return false;
 
         agent.isStopped = false;
-        agent.SetDestination(destination);
+        return agent.SetDestination(destination);
     }
 
     public void StopMovement()
     {
-        if (agent == null)
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh)
             return;
 
         agent.isStopped = true;
         agent.ResetPath();
-    }
-
-    public void SetSpeed(float speed)
-    {
-        if (agent != null)
-            agent.speed = Mathf.Max(0f, speed);
     }
 }
