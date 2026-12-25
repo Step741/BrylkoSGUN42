@@ -1,3 +1,11 @@
 ﻿<Solution>
+  <Project Path="Leopotam.EcsProto.csproj" />
+  <Project Path="Game.Shared.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="Game.ECS.csproj" />
+  <Project Path="Game.UnityBridge.csproj" />
+  <Project Path="Leopotam.EcsProto.Unity.csproj" />
+  <Project Path="Leopotam.EcsProto.Unity.Editor.csproj" />
+  <Project Path="Game.Views.csproj" />
+  <Project Path="Leopotam.EcsProto.QoL.csproj" />
 </Solution>

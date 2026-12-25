@@ -1,0 +1,17 @@
+{
+  "name": "Game.ECS",
+  "rootNamespace": "Game.ECS",
+  "references": [
+    "Game.Shared",
+    "Leopotam.EcsProto"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

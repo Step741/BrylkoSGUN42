@@ -1,0 +1,193 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+using Leopotam.EcsProto;
+using Leopotam.EcsProto.Unity;
+
+using Game.ECS.Aspects;
+using Game.ECS.Systems.Units;
+using Game.ECS.Systems.UI;
+
+using Game.Views.Units;
+using Game.Shared;
+using Game.Views.UI;
+
+using Game.UnityBridge.Pooling;
+using Game.Shared.Services;
+using Game.UnityBridge.Registry;
+using Game.UnityBridge.Input;
+
+namespace Game.UnityBridge.Startup
+{
+    public sealed class EcsStartup : MonoBehaviour
+    {
+        [Header("Unit Pool")]
+        [SerializeField] private UnitViewCatalog unitViewCatalog;
+
+        [Header("Spawn Settings")]
+        [SerializeField] private Transform spawnPoint;
+        [SerializeField] private float spawnRadius = 1.5f;
+        [SerializeField] private float sampleDistance = 2f;
+        [SerializeField] private float unitSpeed = 3.5f;
+
+        [Min(1)]
+        [SerializeField] private int reinforcementCount = 1;
+
+        [Header("Selection")]
+        [SerializeField]
+        private UnitSelectionInputBridge selectionInputBridge;
+
+        [Header("Movement")]
+        [SerializeField]
+        private UnitOrderInputBridge orderInputBridge;
+
+        [SerializeField] private float formationSpacing = 1.5f;
+        [SerializeField] private float formationSampleDistance = 2f;
+
+        [Header("Navigation")]
+        [SerializeField] private float pathRefreshInterval = 1f;
+        [SerializeField] private float arrivalTolerance = 0.15f;
+        [SerializeField] private float stoppedVelocitySqr = 0.01f;
+
+        [Header("Separation")]
+        [SerializeField] private float separationRadius = 1.2f;
+        [SerializeField] private float separationStrength = 3f;
+        [SerializeField] private float separationMaxSpeed = 1.5f;
+
+        [Header("HUD")]
+        [SerializeField]
+        private UnitHudView unitHudView;
+
+        private ProtoWorld world;
+        private IProtoSystems systems;
+
+        private UnitViewPoolService viewPool;
+        private UnitCommandService commands;
+        private UnitSelectionCommandService selectionCommands;
+        private UnitViewRegistry viewRegistry;
+        private UnitMoveCommandService moveCommands;
+
+        private UnitPathSettings pathSettings;
+        private UnitSeparationSettings separationSettings;
+
+        private void Start()
+        {
+            if (unitHudView == null || spawnPoint == null)
+            {
+                enabled = false;
+                return;
+            }
+
+            // Prewarm all view pools before ECS starts.
+            viewPool = new UnitViewPoolService();
+
+            if (!viewPool.Warmup(unitViewCatalog, transform))
+            {
+                enabled = false;
+                return;
+            }
+
+            commands = new UnitCommandService();
+            selectionCommands = new UnitSelectionCommandService();
+            viewRegistry = new UnitViewRegistry();
+            moveCommands = new UnitMoveCommandService();
+
+            UnitSpawnSettings spawnSettings =
+                new UnitSpawnSettings(
+                    spawnPoint,
+                    spawnRadius,
+                    sampleDistance,
+                    unitSpeed);
+
+            UnitFormationSettings formationSettings =
+                new UnitFormationSettings(
+                    formationSpacing,
+                    formationSampleDistance);
+
+            pathSettings = new UnitPathSettings(
+                pathRefreshInterval,
+                arrivalTolerance,
+                stoppedVelocitySqr);
+
+            separationSettings = new UnitSeparationSettings(
+                separationRadius,
+                separationStrength,
+                separationMaxSpeed);
+
+            if (selectionInputBridge != null)
+            {
+                selectionInputBridge.Initialize(
+                    selectionCommands,
+                    viewRegistry);
+            }
+
+            if (orderInputBridge != null)
+                orderInputBridge.Initialize(moveCommands);
+
+            world = new ProtoWorld(new GameAspect());
+            systems = new ProtoSystems(world);
+
+            systems
+                .AddService(viewPool)
+                .AddService(commands)
+                .AddService(spawnSettings)
+                .AddService(selectionCommands)
+                .AddService(viewRegistry)
+                .AddService(moveCommands)
+                .AddService(formationSettings)
+                .AddService(pathSettings)
+                .AddService(separationSettings)
+                .AddService(unitHudView)
+
+                .AddModule(new UnityModule())
+
+                .AddSystem(new UnitLifecycleSystem())
+                .AddSystem(new UnitSelectionSystem())
+                .AddSystem(new UnitMovementSystem())
+                .AddSystem(new UnitPathRefreshSystem())
+                .AddSystem(new UnitSeparationSystem())
+                .AddSystem(new UnitHudSystem())
+
+                .Init();
+        }
+
+        private void Update()
+        {
+            if (systems == null)
+                return;
+
+            Keyboard keyboard = Keyboard.current;
+
+            if (keyboard != null && commands != null)
+            {
+                int count = Mathf.Max(1, reinforcementCount);
+
+                if (keyboard.gKey.wasPressedThisFrame)
+                    commands.RequestSpawn(UnitViewIds.Worker, count);
+
+                if (keyboard.hKey.wasPressedThisFrame)
+                    commands.RequestSpawn(UnitViewIds.Soldier, count);
+
+                if (keyboard.jKey.wasPressedThisFrame)
+                    commands.RequestSpawn(UnitViewIds.Enemy, count);
+
+                if (keyboard.rKey.wasPressedThisFrame)
+                    commands.RequestReleaseAll();
+
+                if (keyboard.tKey.wasPressedThisFrame)
+                    commands.RequestReleaseSelected();
+            }
+
+            systems.Run();
+        }
+
+        private void OnDestroy()
+        {
+            systems?.Destroy();
+            systems = null;
+
+            world?.Destroy();
+            world = null;
+        }
+    }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "Game.UnityBridge",
+  "rootNamespace": "Game.UnityBridge",
+  "references": [
+    "Game.Shared",
+    "Game.Views",
+    "Game.ECS",
+    "Leopotam.EcsProto",
+    "Leopotam.EcsProto.Unity",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

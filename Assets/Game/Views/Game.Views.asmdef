@@ -1,0 +1,17 @@
+{
+  "name": "Game.Views",
+  "rootNamespace": "Game.Views",
+  "references": [
+    "Game.Shared",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

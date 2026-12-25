@@ -233,6 +233,24 @@
       },
       "url": "https://packages.unity.com"
     },
+    "ru.leopotam.ecsproto": {
+      "version": "file:ecsproto",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "ru.leopotam.ecsproto-qol": {
+      "version": "file:ecsproto-qol",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
+    "ru.leopotam.ecsproto.unity": {
+      "version": "file:ecsproto.unity",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {}
+    },
     "com.unity.modules.accessibility": {
       "version": "1.0.0",
       "depth": 0,
