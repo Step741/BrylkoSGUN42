@@ -25,6 +25,12 @@ namespace Game.ECS.Aspects
         public ProtoPool<ResourceSourceViewLink> ResourceSourceViewLinkPool;
         public ProtoPool<ResourceBaseStorage> ResourceBaseStoragePool;
         public ProtoPool<ResourceBaseViewLink> ResourceBaseViewLinkPool;
+        public ProtoPool<WorkerResourceOrder> WorkerResourceOrderPool;
+        public ProtoPool<WorkerMovingToSource> WorkerMovingToSourcePool;
+        public ProtoPool<WorkerGathering> WorkerGatheringPool;
+        public ProtoPool<WorkerMovingToBase> WorkerMovingToBasePool;
+        public ProtoPool<WorkerReturningToSource> WorkerReturningToSourcePool;
+        public ProtoPool<WorkerResourceArrivalEvent> WorkerResourceArrivalEventPool;
 
         public void Init(ProtoWorld world)
         {
@@ -47,6 +53,12 @@ namespace Game.ECS.Aspects
             ResourceSourceViewLinkPool = new ProtoPool<ResourceSourceViewLink>();
             ResourceBaseStoragePool = new ProtoPool<ResourceBaseStorage>();
             ResourceBaseViewLinkPool = new ProtoPool<ResourceBaseViewLink>();
+            WorkerResourceOrderPool = new ProtoPool<WorkerResourceOrder>();
+            WorkerMovingToSourcePool = new ProtoPool<WorkerMovingToSource>();
+            WorkerGatheringPool = new ProtoPool<WorkerGathering>();
+            WorkerMovingToBasePool = new ProtoPool<WorkerMovingToBase>();
+            WorkerReturningToSourcePool = new ProtoPool<WorkerReturningToSource>();
+            WorkerResourceArrivalEventPool = new ProtoPool<WorkerResourceArrivalEvent>();
 
             world.AddPool(UnitViewIdPool);
             world.AddPool(UnitMovementPool);
@@ -64,6 +76,12 @@ namespace Game.ECS.Aspects
             world.AddPool(ResourceSourceViewLinkPool);
             world.AddPool(ResourceBaseStoragePool);
             world.AddPool(ResourceBaseViewLinkPool);
+            world.AddPool(WorkerResourceOrderPool);
+            world.AddPool(WorkerMovingToSourcePool);
+            world.AddPool(WorkerGatheringPool);
+            world.AddPool(WorkerMovingToBasePool);
+            world.AddPool(WorkerReturningToSourcePool);
+            world.AddPool(WorkerResourceArrivalEventPool);
         }
 
         public void PostInit()

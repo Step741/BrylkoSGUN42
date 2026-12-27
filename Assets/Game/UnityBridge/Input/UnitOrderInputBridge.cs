@@ -4,6 +4,7 @@ using UnityEngine.AI;
 
 using Game.Shared.Services;
 using Game.Views.Units;
+using Game.Views.Resources;
 
 namespace Game.UnityBridge.Input
 {
@@ -14,19 +15,23 @@ namespace Game.UnityBridge.Input
 
         [Header("Settings")]
         [SerializeField] private LayerMask unitLayer;
+        [SerializeField] private LayerMask resourceLayer;
         [SerializeField] private LayerMask groundLayer;
         [SerializeField] private float rayDistance = 1000f;
         [SerializeField] private float sampleDistance = 2f;
 
         private UnitMoveCommandService _moveCommands;
         private UnitAttackCommandService _attackCommands;
+        private ResourceGatherCommandService _resourceCommands;
 
         public void Initialize(
             UnitMoveCommandService moveCommands,
-            UnitAttackCommandService attackCommands)
+            UnitAttackCommandService attackCommands,
+            ResourceGatherCommandService resourceCommands)
         {
             _moveCommands = moveCommands;
             _attackCommands = attackCommands;
+            _resourceCommands = resourceCommands;
 
             if (mainCamera == null)
                 mainCamera = Camera.main;
@@ -36,6 +41,7 @@ namespace Game.UnityBridge.Input
         {
             if (_moveCommands == null ||
                 _attackCommands == null ||
+                _resourceCommands == null ||
                 mainCamera == null)
             {
                 return;
@@ -52,7 +58,22 @@ namespace Game.UnityBridge.Input
                 UnitView target = unitHit.collider.GetComponentInParent<UnitView>();
                 if (target != null && target.IsActive)
                 {
+                    _resourceCommands.RequestCancelSelected();
                     _attackCommands.RequestAttack(target);
+                    return;
+                }
+            }
+
+            if (Physics.Raycast(ray, out RaycastHit resourceHit, rayDistance, resourceLayer))
+            {
+                ResourceSourceView source =
+                    resourceHit.collider.GetComponentInParent<ResourceSourceView>();
+
+                if (source != null && source.IsActive)
+                {
+                    _attackCommands.RequestCancelSelected();
+                    _resourceCommands.RequestCancelSelected();
+                    _resourceCommands.RequestGather(source);
                     return;
                 }
             }
@@ -70,6 +91,7 @@ namespace Game.UnityBridge.Input
             }
 
             _attackCommands.RequestCancelSelected();
+            _resourceCommands.RequestCancelSelected();
             _moveCommands.RequestMove(navHit.position);
         }
     }

@@ -57,8 +57,11 @@ namespace Game.ECS.Systems.Combat
                     continue;
                 }
 
-                if (_aspect.UnitCombatTargetPool.Has(unit))
+                if (_aspect.UnitCombatTargetPool.Has(unit) ||
+                    _aspect.WorkerResourceOrderPool.Has(unit))
+                {
                     continue;
+                }
 
                 ref UnitMovement movement =
                     ref _aspect.UnitMovementPool.Get(unit);

@@ -78,6 +78,18 @@ namespace Game.UnityBridge.Startup
         [SerializeField] private ResourceSourceView[] resourceSources = new ResourceSourceView[3];
         [SerializeField] private ResourceBaseView resourceBaseView;
 
+        [Header("Resource Workers")]
+        [Min(0.05f)]
+        [SerializeField] private float workerGatherInterval = 0.6f;
+        [Min(1)]
+        [SerializeField] private int workerGatherAmount = 1;
+        [Min(1)]
+        [SerializeField] private int workerCarryCapacity = 10;
+        [Min(0.1f)]
+        [SerializeField] private float resourceInteractionDistance = 1.6f;
+        [Min(0.1f)]
+        [SerializeField] private float resourceNavMeshSampleDistance = 3f;
+
         [Header("HUD")]
         [SerializeField] private UnitHudView unitHudView;
 
@@ -90,11 +102,13 @@ namespace Game.UnityBridge.Startup
         private UnitViewRegistry viewRegistry;
         private UnitMoveCommandService moveCommands;
         private UnitAttackCommandService attackCommands;
+        private ResourceGatherCommandService resourceGatherCommands;
         private ResourceSceneRegistry resourceSceneRegistry;
 
         private UnitPathSettings pathSettings;
         private UnitSeparationSettings separationSettings;
         private UnitCombatSettings combatSettings;
+        private ResourceWorkerSettings resourceWorkerSettings;
 
         private void Start()
         {
@@ -116,6 +130,7 @@ namespace Game.UnityBridge.Startup
             viewRegistry = new UnitViewRegistry();
             moveCommands = new UnitMoveCommandService();
             attackCommands = new UnitAttackCommandService();
+            resourceGatherCommands = new ResourceGatherCommandService();
             resourceSceneRegistry = new ResourceSceneRegistry(
                 resourceSources,
                 resourceBaseView);
@@ -151,11 +166,21 @@ namespace Game.UnityBridge.Startup
                 autoSearchRadius,
                 autoSearchInterval);
 
+            resourceWorkerSettings = new ResourceWorkerSettings(
+                workerGatherInterval,
+                workerGatherAmount,
+                workerCarryCapacity,
+                resourceInteractionDistance,
+                resourceNavMeshSampleDistance);
+
             if (selectionInputBridge != null)
                 selectionInputBridge.Initialize(selectionCommands, viewRegistry);
 
             if (orderInputBridge != null)
-                orderInputBridge.Initialize(moveCommands, attackCommands);
+                orderInputBridge.Initialize(
+                    moveCommands,
+                    attackCommands,
+                    resourceGatherCommands);
 
             world = new ProtoWorld(new GameAspect());
             systems = new ProtoSystems(world);
@@ -168,6 +193,8 @@ namespace Game.UnityBridge.Startup
                 .AddService(viewRegistry)
                 .AddService(moveCommands)
                 .AddService(attackCommands)
+                .AddService(resourceGatherCommands)
+                .AddService(resourceWorkerSettings)
                 .AddService(resourceSceneRegistry)
                 .AddService(formationSettings)
                 .AddService(pathSettings)
@@ -180,9 +207,12 @@ namespace Game.UnityBridge.Startup
                 .AddSystem(new ResourceWorldInitializationSystem())
                 .AddSystem(new UnitLifecycleSystem())
                 .AddSystem(new UnitSelectionSystem())
+                .AddSystem(new WorkerResourceOrderSystem())
                 .AddSystem(new UnitCombatOrderSystem())
                 .AddSystem(new UnitMovementSystem())
                 .AddSystem(new UnitPathRefreshSystem())
+                .AddSystem(new WorkerResourceArrivalSystem())
+                .AddSystem(new WorkerResourceCycleSystem())
                 .AddSystem(new UnitAutoCombatSearchSystem())
                 .AddSystem(new UnitCombatPursuitSystem())
                 .AddSystem(new UnitCombatAttackSystem())
