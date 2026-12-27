@@ -92,6 +92,9 @@ namespace Game.ECS.Systems.Units
             int freeCount = _viewPool.GetFreeCount(viewId);
             if (!_viewPool.HasFreeCount(viewId, count))
             {
+                Debug.LogWarning(
+                    $"Reinforcement rejected: view ID {viewId} requested {count}, " +
+                    $"but only {freeCount} are free. No units were created.");
                 return;
             }
 

@@ -53,7 +53,8 @@ namespace Game.ECS.Systems.Combat
             {
                 if (_aspect.UnitHealthPool.Get(unit).IsDead ||
                     _aspect.UnitDeathStatePool.Has(unit) ||
-                    _aspect.UnitPatrolProgressPool.Has(unit))
+                    _aspect.UnitPatrolProgressPool.Has(unit) ||
+                    _aspect.WorkerResourceOrderPool.Has(unit))
                 {
                     continue;
                 }

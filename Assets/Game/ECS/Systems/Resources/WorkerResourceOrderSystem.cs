@@ -95,12 +95,32 @@ namespace Game.ECS.Systems.Resources
                 ref UnitAnimationState animation =
                     ref _aspect.UnitAnimationStatePool.Get(worker);
 
+                if (!_aspect.WorkerCargoPool.Has(worker))
+                    _aspect.WorkerCargoPool.Add(worker);
+
+                WorkerCargo cargo = _aspect.WorkerCargoPool.Get(worker);
+                bool deliverCargoFirst = cargo.TotalAmount >= _settings.CarryCapacity;
+                Vector3 destination = requestedSource.Position;
+                bool useInteractionOffset = true;
+
+                if (deliverCargoFirst)
+                {
+                    IResourceBaseView baseView =
+                        _aspect.ResourceBaseViewLinkPool.Get(baseEntity).View;
+                    if (IsMissingBase(baseView) || !baseView.IsActive)
+                        continue;
+
+                    destination = baseView.DropOffPosition;
+                    useInteractionOffset = false;
+                }
+
                 if (!WorkerResourceNavigation.TrySetDestination(
                     view,
                     ref movement,
                     ref animation,
-                    requestedSource.Position,
-                    _settings))
+                    destination,
+                    _settings,
+                    useInteractionOffset))
                 {
                     continue;
                 }
@@ -117,9 +137,11 @@ namespace Game.ECS.Systems.Resources
                     ref _aspect.WorkerResourceOrderPool.Get(worker);
                 order.SourceEntity = sourceEntity;
                 order.BaseEntity = baseEntity;
-                order.CarriedAmount = 0;
 
-                _aspect.WorkerMovingToSourcePool.Add(worker);
+                if (deliverCargoFirst)
+                    _aspect.WorkerMovingToBasePool.Add(worker);
+                else
+                    _aspect.WorkerMovingToSourcePool.Add(worker);
             }
         }
 

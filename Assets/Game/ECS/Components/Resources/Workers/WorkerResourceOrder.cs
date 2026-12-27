@@ -6,6 +6,5 @@ namespace Game.ECS.Components
     {
         public ProtoEntity SourceEntity;
         public ProtoEntity BaseEntity;
-        public int CarriedAmount;
     }
 }

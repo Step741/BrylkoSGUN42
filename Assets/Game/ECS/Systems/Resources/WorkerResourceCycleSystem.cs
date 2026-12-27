@@ -26,6 +26,7 @@ namespace Game.ECS.Systems.Resources
             _workers = new ProtoIt(new[]
             {
                 typeof(WorkerResourceOrder),
+                typeof(WorkerCargo),
                 typeof(UnitMovement),
                 typeof(UnitViewLink),
                 typeof(UnitHealth),
@@ -101,11 +102,18 @@ namespace Game.ECS.Systems.Resources
         private void StartGathering(ProtoEntity worker)
         {
             WorkerResourceOrder order = _aspect.WorkerResourceOrderPool.Get(worker);
+            WorkerCargo cargo = _aspect.WorkerCargoPool.Get(worker);
             int remaining = GetSourceRemaining(order.SourceEntity);
+
+            if (cargo.TotalAmount >= _settings.CarryCapacity)
+            {
+                StartTravelToBase(worker);
+                return;
+            }
 
             if (remaining <= 0)
             {
-                if (order.CarriedAmount > 0)
+                if (cargo.TotalAmount > 0)
                     StartTravelToBase(worker);
                 else
                     ClearOrder(worker);
@@ -123,11 +131,13 @@ namespace Game.ECS.Systems.Resources
         {
             ref WorkerResourceOrder order =
                 ref _aspect.WorkerResourceOrderPool.Get(worker);
+            ref WorkerCargo cargo =
+                ref _aspect.WorkerCargoPool.Get(worker);
             int remaining = GetSourceRemaining(order.SourceEntity);
 
             if (remaining <= 0)
             {
-                if (order.CarriedAmount > 0)
+                if (cargo.TotalAmount > 0)
                     StartTravelToBase(worker);
                 else
                     ClearOrder(worker);
@@ -140,7 +150,7 @@ namespace Game.ECS.Systems.Resources
             if (gathering.RemainingTime > 0f)
                 return;
 
-            int freeCapacity = _settings.CarryCapacity - order.CarriedAmount;
+            int freeCapacity = _settings.CarryCapacity - cargo.TotalAmount;
             if (freeCapacity <= 0)
             {
                 StartTravelToBase(worker);
@@ -155,7 +165,7 @@ namespace Game.ECS.Systems.Resources
 
             if (amount <= 0)
             {
-                if (order.CarriedAmount > 0)
+                if (cargo.TotalAmount > 0)
                     StartTravelToBase(worker);
                 else
                     ClearOrder(worker);
@@ -163,9 +173,9 @@ namespace Game.ECS.Systems.Resources
             }
 
             source.RemainingAmount -= amount;
-            order.CarriedAmount += amount;
+            cargo.Add(source.Kind, amount);
 
-            if (order.CarriedAmount >= _settings.CarryCapacity ||
+            if (cargo.TotalAmount >= _settings.CarryCapacity ||
                 source.RemainingAmount <= 0)
             {
                 StartTravelToBase(worker);
@@ -257,23 +267,23 @@ namespace Game.ECS.Systems.Resources
 
         private void DepositResources(ProtoEntity worker)
         {
-            ref WorkerResourceOrder order =
-                ref _aspect.WorkerResourceOrderPool.Get(worker);
+            WorkerResourceOrder order =
+                _aspect.WorkerResourceOrderPool.Get(worker);
 
-            if (order.CarriedAmount <= 0 ||
-                !_aspect.ResourceSourcePool.Has(order.SourceEntity) ||
-                !_aspect.ResourceBaseStoragePool.Has(order.BaseEntity))
-            {
-                order.CarriedAmount = 0;
+            if (!_aspect.ResourceBaseStoragePool.Has(order.BaseEntity))
                 return;
-            }
 
-            ResourceKind kind =
-                _aspect.ResourceSourcePool.Get(order.SourceEntity).Kind;
-            _aspect.ResourceBaseStoragePool.Get(order.BaseEntity).Add(
-                kind,
-                order.CarriedAmount);
-            order.CarriedAmount = 0;
+            ref WorkerCargo cargo =
+                ref _aspect.WorkerCargoPool.Get(worker);
+            if (cargo.TotalAmount <= 0)
+                return;
+
+            ref ResourceBaseStorage storage =
+                ref _aspect.ResourceBaseStoragePool.Get(order.BaseEntity);
+            storage.Add(ResourceKind.Wood, cargo.Wood);
+            storage.Add(ResourceKind.Stone, cargo.Stone);
+            storage.Add(ResourceKind.Food, cargo.Food);
+            cargo.Clear();
         }
 
         private int GetSourceRemaining(ProtoEntity sourceEntity)

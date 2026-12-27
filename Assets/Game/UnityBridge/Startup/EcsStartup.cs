@@ -235,6 +235,7 @@ namespace Game.UnityBridge.Startup
                 .AddSystem(new UnitPatrolMovementSystem())
                 .AddSystem(new WorkerResourceArrivalSystem())
                 .AddSystem(new WorkerResourceCycleSystem())
+                .AddSystem(new WorkerCargoDeliverySystem())
                 .AddSystem(new UnitAutoCombatSearchSystem())
                 .AddSystem(new UnitCombatPursuitSystem())
                 .AddSystem(new UnitCombatAttackSystem())

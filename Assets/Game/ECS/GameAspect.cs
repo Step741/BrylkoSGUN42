@@ -26,6 +26,7 @@ namespace Game.ECS.Aspects
         public ProtoPool<ResourceBaseStorage> ResourceBaseStoragePool;
         public ProtoPool<ResourceBaseViewLink> ResourceBaseViewLinkPool;
         public ProtoPool<WorkerResourceOrder> WorkerResourceOrderPool;
+        public ProtoPool<WorkerCargo> WorkerCargoPool;
         public ProtoPool<WorkerMovingToSource> WorkerMovingToSourcePool;
         public ProtoPool<WorkerGathering> WorkerGatheringPool;
         public ProtoPool<WorkerMovingToBase> WorkerMovingToBasePool;
@@ -55,6 +56,7 @@ namespace Game.ECS.Aspects
             ResourceBaseStoragePool = new ProtoPool<ResourceBaseStorage>();
             ResourceBaseViewLinkPool = new ProtoPool<ResourceBaseViewLink>();
             WorkerResourceOrderPool = new ProtoPool<WorkerResourceOrder>();
+            WorkerCargoPool = new ProtoPool<WorkerCargo>();
             WorkerMovingToSourcePool = new ProtoPool<WorkerMovingToSource>();
             WorkerGatheringPool = new ProtoPool<WorkerGathering>();
             WorkerMovingToBasePool = new ProtoPool<WorkerMovingToBase>();
@@ -79,6 +81,7 @@ namespace Game.ECS.Aspects
             world.AddPool(ResourceBaseStoragePool);
             world.AddPool(ResourceBaseViewLinkPool);
             world.AddPool(WorkerResourceOrderPool);
+            world.AddPool(WorkerCargoPool);
             world.AddPool(WorkerMovingToSourcePool);
             world.AddPool(WorkerGatheringPool);
             world.AddPool(WorkerMovingToBasePool);
