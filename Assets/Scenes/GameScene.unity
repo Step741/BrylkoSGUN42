@@ -216,7 +216,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -3102673550567396458, guid: 2f9cc15b04b9157488f6c37488287fdf, type: 3}
       propertyPath: m_Name
-      value: Tree
+      value: TreeModel
       objectReference: {fileID: 0}
     - target: {fileID: -3102673550567396458, guid: 2f9cc15b04b9157488f6c37488287fdf, type: 3}
       propertyPath: m_Layer
@@ -847,7 +847,7 @@ GameObject:
   m_Component:
   - component: {fileID: 387210511}
   m_Layer: 0
-  m_Name: Level
+  m_Name: Environment
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1584,7 +1584,7 @@ GameObject:
   m_Component:
   - component: {fileID: 924268911}
   m_Layer: 0
-  m_Name: StartPoint
+  m_Name: UnitSpawnPoint
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2016,6 +2016,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Base
       objectReference: {fileID: 0}
+    - target: {fileID: 4100664064304600273, guid: adc432ddddff2234fa96a9672eb06142, type: 3}
+      propertyPath: m_Name
+      value: BaseModel
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects:
     - {fileID: -5029508400041981740, guid: adc432ddddff2234fa96a9672eb06142, type: 3}
@@ -2333,7 +2337,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1231615328}
   m_Layer: 0
-  m_Name: Managers
+  m_Name: GameRuntime
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2948,7 +2952,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1547014578}
   m_Layer: 0
-  m_Name: PatrolPoints
+  m_Name: PatrolRoute
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
