@@ -9,10 +9,6 @@ using Game.Shared.Services;
 
 namespace Game.ECS.Systems.Combat
 {
-    /// <summary>
-    /// Sole owner of UnitDamageEvent entities. Applies each event once and
-    /// deletes it regardless of whether its target still exists.
-    /// </summary>
     public sealed class UnitDamageApplySystem : IProtoInitSystem, IProtoRunSystem
     {
         private ProtoWorld _world;
@@ -68,7 +64,6 @@ namespace Game.ECS.Systems.Combat
                     }
                 }
 
-                // This system is the only owner that consumes damage events.
                 _world.DelEntity(eventEntity);
             }
         }

@@ -9,11 +9,6 @@ using Game.Shared.Services;
 
 namespace Game.ECS.Systems.Combat
 {
-    /// <summary>
-    /// Produces one-shot damage events at a fixed attack cooldown while the
-    /// attacker is within range. The attack animation is returned to Idle/Run
-    /// after its configured one-shot duration.
-    /// </summary>
     public sealed class UnitCombatAttackSystem : IProtoInitSystem, IProtoRunSystem
     {
         private GameAspect _aspect;

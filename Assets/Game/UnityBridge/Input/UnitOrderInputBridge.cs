@@ -7,10 +7,6 @@ using Game.Views.Units;
 
 namespace Game.UnityBridge.Input
 {
-    /// <summary>
-    /// Converts right-click input into either an attack order (unit layer)
-    /// or a ground-move order (ground layer). Gameplay decisions remain in ECS.
-    /// </summary>
     public sealed class UnitOrderInputBridge : MonoBehaviour
     {
         [Header("References")]
@@ -51,8 +47,6 @@ namespace Game.UnityBridge.Input
 
             Ray ray = mainCamera.ScreenPointToRay(mouse.position.ReadValue());
 
-            // A right-click on a unit requests an attack. The ECS system later
-            // validates that the target belongs to the Enemy team.
             if (Physics.Raycast(ray, out RaycastHit unitHit, rayDistance, unitLayer))
             {
                 UnitView target = unitHit.collider.GetComponentInParent<UnitView>();
@@ -63,8 +57,6 @@ namespace Game.UnityBridge.Input
                 }
             }
 
-            // A valid ground command cancels current attack orders for the
-            // selected group before the normal formation movement system runs.
             if (!Physics.Raycast(ray, out RaycastHit groundHit, rayDistance, groundLayer))
                 return;
 

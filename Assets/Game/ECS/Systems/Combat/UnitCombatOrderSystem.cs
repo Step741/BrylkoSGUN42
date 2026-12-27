@@ -9,11 +9,6 @@ using Game.Shared.Services;
 
 namespace Game.ECS.Systems.Combat
 {
-    /// <summary>
-    /// Converts the view reference received from the input bridge into an ECS
-    /// target entity and assigns that target to every currently selected
-    /// living player unit. Also handles cancellation before a ground-move order.
-    /// </summary>
     public sealed class UnitCombatOrderSystem : IProtoInitSystem, IProtoRunSystem
     {
         private GameAspect _aspect;

@@ -10,10 +10,6 @@ using Game.Shared.Services;
 
 namespace Game.ECS.Systems.Combat
 {
-    /// <summary>
-    /// Moves any unit with a manual or automatic combat target toward that target.
-    /// Path requests are throttled by a timer stored in UnitCombatTarget.
-    /// </summary>
     public sealed class UnitCombatPursuitSystem : IProtoInitSystem, IProtoRunSystem
     {
         private GameAspect _aspect;

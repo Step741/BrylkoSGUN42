@@ -16,11 +16,15 @@ namespace Game.ECS.Aspects
         public ProtoPool<UnitHealth> UnitHealthPool;
         public ProtoPool<UnitAnimationState> UnitAnimationStatePool;
 
-        // Manual-combat components.
         public ProtoPool<UnitCombatTarget> UnitCombatTargetPool;
         public ProtoPool<UnitDamageEvent> UnitDamageEventPool;
         public ProtoPool<UnitDeathState> UnitDeathStatePool;
         public ProtoPool<UnitAutoCombatSearchTimer> UnitAutoCombatSearchTimerPool;
+
+        public ProtoPool<ResourceSource> ResourceSourcePool;
+        public ProtoPool<ResourceSourceViewLink> ResourceSourceViewLinkPool;
+        public ProtoPool<ResourceBaseStorage> ResourceBaseStoragePool;
+        public ProtoPool<ResourceBaseViewLink> ResourceBaseViewLinkPool;
 
         public void Init(ProtoWorld world)
         {
@@ -39,6 +43,10 @@ namespace Game.ECS.Aspects
             UnitDamageEventPool = new ProtoPool<UnitDamageEvent>();
             UnitDeathStatePool = new ProtoPool<UnitDeathState>();
             UnitAutoCombatSearchTimerPool = new ProtoPool<UnitAutoCombatSearchTimer>();
+            ResourceSourcePool = new ProtoPool<ResourceSource>();
+            ResourceSourceViewLinkPool = new ProtoPool<ResourceSourceViewLink>();
+            ResourceBaseStoragePool = new ProtoPool<ResourceBaseStorage>();
+            ResourceBaseViewLinkPool = new ProtoPool<ResourceBaseViewLink>();
 
             world.AddPool(UnitViewIdPool);
             world.AddPool(UnitMovementPool);
@@ -52,6 +60,10 @@ namespace Game.ECS.Aspects
             world.AddPool(UnitDamageEventPool);
             world.AddPool(UnitDeathStatePool);
             world.AddPool(UnitAutoCombatSearchTimerPool);
+            world.AddPool(ResourceSourcePool);
+            world.AddPool(ResourceSourceViewLinkPool);
+            world.AddPool(ResourceBaseStoragePool);
+            world.AddPool(ResourceBaseViewLinkPool);
         }
 
         public void PostInit()

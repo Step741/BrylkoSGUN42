@@ -8,12 +8,6 @@ using Game.Shared.Services;
 
 namespace Game.ECS.Systems.Combat
 {
-    /// <summary>
-    /// Periodically searches for the nearest living hostile for every idle unit.
-    /// Units with an existing combat target (manual or automatic) are excluded.
-    /// Units following a player movement order are also skipped until they stop.
-    /// The same logic applies to Player and Enemy teams.
-    /// </summary>
     public sealed class UnitAutoCombatSearchSystem : IProtoInitSystem, IProtoRunSystem
     {
         private GameAspect _aspect;
@@ -63,15 +57,12 @@ namespace Game.ECS.Systems.Combat
                     continue;
                 }
 
-                // A manual attack order and an already acquired auto-target both
-                // keep UnitCombatTarget. Do not replace either target here.
                 if (_aspect.UnitCombatTargetPool.Has(unit))
                     continue;
 
                 ref UnitMovement movement =
                     ref _aspect.UnitMovementPool.Get(unit);
 
-                // An active player movement order has priority over auto-combat.
                 if (movement.HasDestination)
                 {
                     _aspect.UnitAutoCombatSearchTimerPool.Get(unit).RemainingTime =

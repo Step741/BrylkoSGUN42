@@ -5,10 +5,6 @@ using Game.Shared.Contracts;
 
 namespace Game.ECS.Systems.Units
 {
-    /// <summary>
-    /// Applies ECS animation state changes to the corresponding unit views.
-    /// The Animator is only touched when the ECS state actually changes.
-    /// </summary>
     public sealed class UnitAnimationSystem : IProtoInitSystem, IProtoRunSystem
     {
         private GameAspect _aspect;

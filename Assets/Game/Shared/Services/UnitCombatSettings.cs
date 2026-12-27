@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace Game.Shared.Services
 {
-    /// <summary>
-    /// Tunable values shared by the combat ECS systems.
-    /// </summary>
     public sealed class UnitCombatSettings
     {
         public float AttackRange { get; }

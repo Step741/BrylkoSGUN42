@@ -7,10 +7,6 @@ using Game.Shared.Contracts;
 
 namespace Game.ECS.Systems.Combat
 {
-    /// <summary>
-    /// Removes every combat target whose target is dead, deleted, or belongs
-    /// to the same team. This makes all attackers drop a killed target together.
-    /// </summary>
     public sealed class UnitCombatTargetCleanupSystem : IProtoInitSystem, IProtoRunSystem
     {
         private GameAspect _aspect;

@@ -47,8 +47,6 @@ namespace Game.ECS.Systems.Units
             foreach (ProtoEntity entity in _activeUnits)
                 _activeEntities.Add(entity);
 
-            // Clicking an enemy must not clear the player's current selection.
-            // An empty request (clicking the ground) still clears it.
             if (_requestedViews.Count > 0 && !ContainsPlayerViewRequest())
             {
                 _requestedViews.Clear();
@@ -67,7 +65,6 @@ namespace Game.ECS.Systems.Units
                 {
                     ProtoEntity entity = _activeEntities[entityIndex];
 
-                    // Player selection must never include enemy entities.
                     if (_aspect.UnitTeamPool.Get(entity).Value != UnitTeamId.Player)
                         continue;
 

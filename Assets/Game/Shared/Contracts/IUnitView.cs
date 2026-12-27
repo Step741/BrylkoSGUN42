@@ -19,7 +19,6 @@ namespace Game.Shared.Contracts
 
         void SetAnimationState(UnitAnimationId state);
 
-        // Kept as a compatibility wrapper for any older view-side callers.
         void SetMovingAnimation(bool isMoving);
 
         void SetSelected(bool selected);

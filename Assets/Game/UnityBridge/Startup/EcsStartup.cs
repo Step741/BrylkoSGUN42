@@ -8,8 +8,10 @@ using Game.ECS.Aspects;
 using Game.ECS.Systems.Units;
 using Game.ECS.Systems.UI;
 using Game.ECS.Systems.Combat;
+using Game.ECS.Systems.Resources;
 
 using Game.Views.Units;
+using Game.Views.Resources;
 using Game.Shared;
 using Game.Views.UI;
 
@@ -72,6 +74,10 @@ namespace Game.UnityBridge.Startup
         [Min(0.05f)]
         [SerializeField] private float autoSearchInterval = 0.5f;
 
+        [Header("Resource World")]
+        [SerializeField] private ResourceSourceView[] resourceSources = new ResourceSourceView[3];
+        [SerializeField] private ResourceBaseView resourceBaseView;
+
         [Header("HUD")]
         [SerializeField] private UnitHudView unitHudView;
 
@@ -84,6 +90,7 @@ namespace Game.UnityBridge.Startup
         private UnitViewRegistry viewRegistry;
         private UnitMoveCommandService moveCommands;
         private UnitAttackCommandService attackCommands;
+        private ResourceSceneRegistry resourceSceneRegistry;
 
         private UnitPathSettings pathSettings;
         private UnitSeparationSettings separationSettings;
@@ -97,7 +104,6 @@ namespace Game.UnityBridge.Startup
                 return;
             }
 
-            // Prewarm all view pools before ECS starts.
             viewPool = new UnitViewPoolService();
             if (!viewPool.Warmup(unitViewCatalog, transform))
             {
@@ -110,6 +116,9 @@ namespace Game.UnityBridge.Startup
             viewRegistry = new UnitViewRegistry();
             moveCommands = new UnitMoveCommandService();
             attackCommands = new UnitAttackCommandService();
+            resourceSceneRegistry = new ResourceSceneRegistry(
+                resourceSources,
+                resourceBaseView);
 
             UnitSpawnSettings spawnSettings = new UnitSpawnSettings(
                 spawnPoint,
@@ -159,6 +168,7 @@ namespace Game.UnityBridge.Startup
                 .AddService(viewRegistry)
                 .AddService(moveCommands)
                 .AddService(attackCommands)
+                .AddService(resourceSceneRegistry)
                 .AddService(formationSettings)
                 .AddService(pathSettings)
                 .AddService(separationSettings)
@@ -167,6 +177,7 @@ namespace Game.UnityBridge.Startup
 
                 .AddModule(new UnityModule())
 
+                .AddSystem(new ResourceWorldInitializationSystem())
                 .AddSystem(new UnitLifecycleSystem())
                 .AddSystem(new UnitSelectionSystem())
                 .AddSystem(new UnitCombatOrderSystem())

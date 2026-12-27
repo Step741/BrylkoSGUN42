@@ -8,11 +8,6 @@ using Game.Shared.Services;
 
 namespace Game.ECS.Systems.Combat
 {
-    /// <summary>
-    /// Returns a dead unit's view to its original pool after the configured
-    /// Death animation duration. ECS entity deletion happens only after a
-    /// successful return, preventing pool/entity desynchronization.
-    /// </summary>
     public sealed class UnitDeathReturnSystem : IProtoInitSystem, IProtoRunSystem
     {
         private ProtoWorld _world;
@@ -99,9 +94,6 @@ namespace Game.ECS.Systems.Combat
 
                 if (!death.ReturnFailureLogged)
                 {
-                    UnityEngine.Debug.LogError(
-                        $"Could not return dead view ID {viewId} to its pool. " +
-                        "The ECS entity was kept to avoid desynchronization.");
                     death.ReturnFailureLogged = true;
                 }
 

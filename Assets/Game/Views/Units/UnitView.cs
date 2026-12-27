@@ -91,8 +91,6 @@ namespace Game.Views.Units
 
             SetSelected(false);
 
-            // Force Idle on every pool activation, even if the previous pooled
-            // life ended during an Attack or Death animation.
             hasCurrentAnimationState = false;
             SetAnimationState(UnitAnimationId.Idle);
 
@@ -148,13 +146,6 @@ namespace Game.Views.Units
 
             if (animator == null || animator.runtimeAnimatorController == null)
             {
-                if (!missingAnimatorWarningShown)
-                {
-                    Debug.LogWarning(
-                        $"UnitView '{name}' has no Animator or Animator Controller. " +
-                        "Animation states will not be played.", this);
-                    missingAnimatorWarningShown = true;
-                }
                 return;
             }
 
@@ -164,13 +155,6 @@ namespace Game.Views.Units
 
             if (!animator.HasState(0, stateHash))
             {
-                if (missingStateWarnings.Add(stateHash))
-                {
-                    Debug.LogWarning(
-                        $"Animator on '{name}' does not contain state path " +
-                        $"'{GetStatePath(state)}'. Check the Animator Controller " +
-                        "state names and layer name.", this);
-                }
                 return;
             }
 

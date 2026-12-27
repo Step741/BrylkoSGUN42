@@ -2,10 +2,6 @@ using Game.Shared.Contracts;
 
 namespace Game.Shared.Services
 {
-    /// <summary>
-    /// Transfers attack and cancel-attack requests from the Unity input bridge
-    /// to ECS without introducing an ECS dependency into Shared.
-    /// </summary>
     public sealed class UnitAttackCommandService
     {
         private IUnitView _requestedTarget;

@@ -22,13 +22,11 @@ namespace Game.Shared.Services
         private bool _releaseAllRequested;
         private bool _releaseSelectedRequested;
 
-        // A single key press still spawns one unit by default.
         public void RequestSpawn(int viewId)
         {
             RequestSpawn(viewId, 1);
         }
 
-        // Supports an all-or-nothing reinforcement batch.
         public void RequestSpawn(int viewId, int count)
         {
             if (viewId < 0 || count <= 0)

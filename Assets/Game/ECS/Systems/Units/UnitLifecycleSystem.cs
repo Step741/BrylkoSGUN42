@@ -81,32 +81,23 @@ namespace Game.ECS.Systems.Units
 
             if (!TryResolveTeam(viewId, out UnitTeamId teamId))
             {
-                Debug.LogWarning(
-                    $"Reinforcement rejected: no team is configured for view ID {viewId}.");
                 return;
             }
 
             if (_spawnSettings == null || _spawnSettings.SpawnPoint == null)
             {
-                Debug.LogWarning("Reinforcement rejected: spawn point is not configured.");
                 return;
             }
 
             int freeCount = _viewPool.GetFreeCount(viewId);
             if (!_viewPool.HasFreeCount(viewId, count))
             {
-                Debug.LogWarning(
-                    $"Reinforcement rejected: view ID {viewId} requested {count}, " +
-                    $"but only {freeCount} are free. No units were created.");
                 return;
             }
 
             if (!TryBuildSpawnPositions(count))
             {
                 _spawnPositions.Clear();
-                Debug.LogWarning(
-                    $"Reinforcement rejected: could not find {count} valid " +
-                    "spawn positions on the NavMesh. No units were created.");
                 return;
             }
 
@@ -126,9 +117,7 @@ namespace Game.ECS.Systems.Units
                 }
 
                 ReturnAcquiredViews(viewId);
-                Debug.LogWarning(
-                    $"Reinforcement rejected: pool acquisition failed for " +
-                    $"view ID {viewId}. No ECS entities were created.");
+ 
                 _spawnPositions.Clear();
                 return;
             }
@@ -320,9 +309,6 @@ namespace Game.ECS.Systems.Units
 
                 if (!_viewPool.Return(viewId, view))
                 {
-                    Debug.LogError(
-                        $"Could not return view ID {viewId} to its pool. " +
-                        "The ECS entity was kept to avoid desynchronization.");
                     continue;
                 }
 
