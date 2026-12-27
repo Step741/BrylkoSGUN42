@@ -46,11 +46,8 @@ namespace Game.ECS.Systems.Combat
 
             foreach (ProtoEntity attacker in _attackers)
             {
-                if (_aspect.UnitTeamPool.Get(attacker).Value != UnitTeamId.Player ||
-                    _aspect.UnitHealthPool.Get(attacker).IsDead)
-                {
+                if (_aspect.UnitHealthPool.Get(attacker).IsDead)
                     continue;
-                }
 
                 ref UnitCombatTarget combatTarget =
                     ref _aspect.UnitCombatTargetPool.Get(attacker);
@@ -58,7 +55,8 @@ namespace Game.ECS.Systems.Combat
                 if (!_aspect.UnitHealthPool.Has(combatTarget.Target) ||
                     _aspect.UnitHealthPool.Get(combatTarget.Target).IsDead ||
                     !_aspect.UnitTeamPool.Has(combatTarget.Target) ||
-                    _aspect.UnitTeamPool.Get(combatTarget.Target).Value != UnitTeamId.Enemy ||
+                    _aspect.UnitTeamPool.Get(combatTarget.Target).Value ==
+                        _aspect.UnitTeamPool.Get(attacker).Value ||
                     !_aspect.UnitViewLinkPool.Has(combatTarget.Target))
                 {
                     continue;

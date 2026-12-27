@@ -11,8 +11,8 @@ using Game.Shared.Services;
 namespace Game.ECS.Systems.Combat
 {
     /// <summary>
-    /// Moves units with a manual attack order toward their target. Path requests
-    /// are throttled by a timer stored in UnitCombatTarget.
+    /// Moves any unit with a manual or automatic combat target toward that target.
+    /// Path requests are throttled by a timer stored in UnitCombatTarget.
     /// </summary>
     public sealed class UnitCombatPursuitSystem : IProtoInitSystem, IProtoRunSystem
     {
@@ -50,8 +50,7 @@ namespace Game.ECS.Systems.Combat
 
             foreach (ProtoEntity attacker in _attackers)
             {
-                if (_aspect.UnitTeamPool.Get(attacker).Value != UnitTeamId.Player ||
-                    _aspect.UnitHealthPool.Get(attacker).IsDead)
+                if (_aspect.UnitHealthPool.Get(attacker).IsDead)
                 {
                     _invalidAttackers.Add(attacker);
                     continue;
@@ -63,7 +62,8 @@ namespace Game.ECS.Systems.Combat
                 if (!_aspect.UnitHealthPool.Has(combatTarget.Target) ||
                     _aspect.UnitHealthPool.Get(combatTarget.Target).IsDead ||
                     !_aspect.UnitTeamPool.Has(combatTarget.Target) ||
-                    _aspect.UnitTeamPool.Get(combatTarget.Target).Value != UnitTeamId.Enemy ||
+                    _aspect.UnitTeamPool.Get(combatTarget.Target).Value ==
+                        _aspect.UnitTeamPool.Get(attacker).Value ||
                     !_aspect.UnitViewLinkPool.Has(combatTarget.Target))
                 {
                     _invalidAttackers.Add(attacker);

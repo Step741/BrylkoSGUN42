@@ -20,6 +20,7 @@ namespace Game.ECS.Aspects
         public ProtoPool<UnitCombatTarget> UnitCombatTargetPool;
         public ProtoPool<UnitDamageEvent> UnitDamageEventPool;
         public ProtoPool<UnitDeathState> UnitDeathStatePool;
+        public ProtoPool<UnitAutoCombatSearchTimer> UnitAutoCombatSearchTimerPool;
 
         public void Init(ProtoWorld world)
         {
@@ -37,6 +38,7 @@ namespace Game.ECS.Aspects
             UnitCombatTargetPool = new ProtoPool<UnitCombatTarget>();
             UnitDamageEventPool = new ProtoPool<UnitDamageEvent>();
             UnitDeathStatePool = new ProtoPool<UnitDeathState>();
+            UnitAutoCombatSearchTimerPool = new ProtoPool<UnitAutoCombatSearchTimer>();
 
             world.AddPool(UnitViewIdPool);
             world.AddPool(UnitMovementPool);
@@ -49,6 +51,7 @@ namespace Game.ECS.Aspects
             world.AddPool(UnitCombatTargetPool);
             world.AddPool(UnitDamageEventPool);
             world.AddPool(UnitDeathStatePool);
+            world.AddPool(UnitAutoCombatSearchTimerPool);
         }
 
         public void PostInit()

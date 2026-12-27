@@ -8,8 +8,8 @@ using Game.Shared.Contracts;
 namespace Game.ECS.Systems.Combat
 {
     /// <summary>
-    /// Removes every attack order whose target is dead, deleted, or no longer
-    /// a valid Enemy. This makes all attackers drop a killed target together.
+    /// Removes every combat target whose target is dead, deleted, or belongs
+    /// to the same team. This makes all attackers drop a killed target together.
     /// </summary>
     public sealed class UnitCombatTargetCleanupSystem : IProtoInitSystem, IProtoRunSystem
     {
@@ -27,6 +27,7 @@ namespace Game.ECS.Systems.Combat
             _attackers = new ProtoIt(new[]
             {
                 typeof(UnitCombatTarget),
+                typeof(UnitTeam),
                 typeof(UnitHealth),
                 typeof(UnitMovement),
                 typeof(UnitViewLink),
@@ -55,7 +56,8 @@ namespace Game.ECS.Systems.Combat
                 {
                     invalidTarget =
                         _aspect.UnitHealthPool.Get(target).IsDead ||
-                        _aspect.UnitTeamPool.Get(target).Value != UnitTeamId.Enemy ||
+                        _aspect.UnitTeamPool.Get(target).Value ==
+                            _aspect.UnitTeamPool.Get(attacker).Value ||
                         IsMissingView(_aspect.UnitViewLinkPool.Get(target).View);
                 }
 

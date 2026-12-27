@@ -228,6 +228,10 @@ namespace Game.ECS.Systems.Units
             health.Current = DefaultUnitHealth;
             health.Max = DefaultUnitHealth;
 
+            ref UnitAutoCombatSearchTimer autoCombatTimer =
+                ref _aspect.UnitAutoCombatSearchTimerPool.Add(entity);
+            autoCombatTimer.RemainingTime = 0f;
+
             ref UnitAnimationState animation =
                 ref _aspect.UnitAnimationStatePool.Add(entity);
             animation.Current = UnitAnimationId.Idle;

@@ -14,6 +14,8 @@ namespace Game.Shared.Services
         public float PursuitRefreshInterval { get; }
         public float NavMeshSampleDistance { get; }
         public float DeathAnimationDuration { get; }
+        public float AutoSearchRadius { get; }
+        public float AutoSearchInterval { get; }
 
         public UnitCombatSettings(
             float attackRange,
@@ -22,7 +24,9 @@ namespace Game.Shared.Services
             float attackAnimationDuration,
             float pursuitRefreshInterval,
             float navMeshSampleDistance,
-            float deathAnimationDuration)
+            float deathAnimationDuration,
+            float autoSearchRadius,
+            float autoSearchInterval)
         {
             AttackRange = Mathf.Max(0.1f, attackRange);
             Damage = Mathf.Max(0f, damage);
@@ -34,6 +38,8 @@ namespace Game.Shared.Services
             PursuitRefreshInterval = Mathf.Max(0.05f, pursuitRefreshInterval);
             NavMeshSampleDistance = Mathf.Max(0.1f, navMeshSampleDistance);
             DeathAnimationDuration = Mathf.Max(0.1f, deathAnimationDuration);
+            AutoSearchRadius = Mathf.Max(0.1f, autoSearchRadius);
+            AutoSearchInterval = Mathf.Max(0.05f, autoSearchInterval);
         }
     }
 }

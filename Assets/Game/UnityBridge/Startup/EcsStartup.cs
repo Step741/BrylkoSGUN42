@@ -67,6 +67,10 @@ namespace Game.UnityBridge.Startup
         [SerializeField] private float combatNavMeshSampleDistance = 2f;
         [Min(0.1f)]
         [SerializeField] private float deathAnimationDuration = 1.5f;
+        [Min(0.1f)]
+        [SerializeField] private float autoSearchRadius = 8f;
+        [Min(0.05f)]
+        [SerializeField] private float autoSearchInterval = 0.5f;
 
         [Header("HUD")]
         [SerializeField] private UnitHudView unitHudView;
@@ -134,7 +138,9 @@ namespace Game.UnityBridge.Startup
                 attackAnimationDuration,
                 pursuitRefreshInterval,
                 combatNavMeshSampleDistance,
-                deathAnimationDuration);
+                deathAnimationDuration,
+                autoSearchRadius,
+                autoSearchInterval);
 
             if (selectionInputBridge != null)
                 selectionInputBridge.Initialize(selectionCommands, viewRegistry);
@@ -166,6 +172,7 @@ namespace Game.UnityBridge.Startup
                 .AddSystem(new UnitCombatOrderSystem())
                 .AddSystem(new UnitMovementSystem())
                 .AddSystem(new UnitPathRefreshSystem())
+                .AddSystem(new UnitAutoCombatSearchSystem())
                 .AddSystem(new UnitCombatPursuitSystem())
                 .AddSystem(new UnitCombatAttackSystem())
                 .AddSystem(new UnitDamageApplySystem())
