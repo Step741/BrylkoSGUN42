@@ -19,6 +19,7 @@ using Game.UnityBridge.Pooling;
 using Game.Shared.Services;
 using Game.UnityBridge.Registry;
 using Game.UnityBridge.Input;
+using Game.UnityBridge.Presenters;
 
 namespace Game.UnityBridge.Startup
 {
@@ -92,6 +93,7 @@ namespace Game.UnityBridge.Startup
 
         [Header("HUD")]
         [SerializeField] private UnitHudView unitHudView;
+        [SerializeField] private ResourceHudView resourceHudView;
 
         private ProtoWorld world;
         private IProtoSystems systems;
@@ -104,6 +106,7 @@ namespace Game.UnityBridge.Startup
         private UnitAttackCommandService attackCommands;
         private ResourceGatherCommandService resourceGatherCommands;
         private ResourceSceneRegistry resourceSceneRegistry;
+        private ResourceHudPresenter resourceHudPresenter;
 
         private UnitPathSettings pathSettings;
         private UnitSeparationSettings separationSettings;
@@ -134,6 +137,7 @@ namespace Game.UnityBridge.Startup
             resourceSceneRegistry = new ResourceSceneRegistry(
                 resourceSources,
                 resourceBaseView);
+            resourceHudPresenter = new ResourceHudPresenter(resourceHudView);
 
             UnitSpawnSettings spawnSettings = new UnitSpawnSettings(
                 spawnPoint,
@@ -201,6 +205,7 @@ namespace Game.UnityBridge.Startup
                 .AddService(separationSettings)
                 .AddService(combatSettings)
                 .AddService(unitHudView)
+                .AddService(resourceHudPresenter)
 
                 .AddModule(new UnityModule())
 
@@ -221,6 +226,7 @@ namespace Game.UnityBridge.Startup
                 .AddSystem(new UnitSeparationSystem())
                 .AddSystem(new UnitAnimationSystem())
                 .AddSystem(new UnitDeathReturnSystem())
+                .AddSystem(new ResourceHudSystem())
                 .AddSystem(new UnitHudSystem())
 
                 .Init();
