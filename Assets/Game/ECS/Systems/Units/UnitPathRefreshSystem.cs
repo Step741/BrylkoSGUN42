@@ -60,6 +60,8 @@ namespace Game.ECS.Systems.Units
                 if (reached)
                 {
                     movement.HasDestination = false;
+                    if (_aspect.UnitManualMoveOrderPool.Has(entity))
+                        _aspect.UnitManualMoveOrderPool.Del(entity);
 
                     ref UnitAnimationState animation =
                         ref _aspect.UnitAnimationStatePool.Get(entity);

@@ -12,7 +12,7 @@ namespace Game.ECS.Systems.Combat
     {
         private GameAspect _aspect;
         private UnitCombatSettings _settings;
-        private ProtoIt _searchers;
+        private ProtoItExc _searchers;
         private ProtoIt _allUnits;
 
         public void Init(IProtoSystems systems)
@@ -23,15 +23,24 @@ namespace Game.ECS.Systems.Combat
             var services = systems.Services();
             _settings = EcsServiceResolver.Get<UnitCombatSettings>(services);
 
-            _searchers = new ProtoIt(new[]
-            {
-                typeof(UnitAutoCombatSearchTimer),
-                typeof(UnitTeam),
-                typeof(UnitHealth),
-                typeof(UnitMovement),
-                typeof(UnitViewLink),
-                typeof(UnitAnimationState)
-            });
+            _searchers = new ProtoItExc(
+                new[]
+                {
+                    typeof(UnitAutoCombatSearchTimer),
+                    typeof(UnitTeam),
+                    typeof(UnitHealth),
+                    typeof(UnitMovement),
+                    typeof(UnitViewLink),
+                    typeof(UnitAnimationState)
+                },
+                new[]
+                {
+                    typeof(UnitCombatTarget),
+                    typeof(WorkerResourceOrder),
+                    typeof(UnitPatrolProgress),
+                    typeof(UnitDeathState),
+                    typeof(UnitManualMoveOrder)
+                });
             _searchers.Init(world);
 
             _allUnits = new ProtoIt(new[]
@@ -51,26 +60,8 @@ namespace Game.ECS.Systems.Combat
 
             foreach (ProtoEntity unit in _searchers)
             {
-                if (_aspect.UnitHealthPool.Get(unit).IsDead ||
-                    _aspect.UnitDeathStatePool.Has(unit) ||
-                    _aspect.UnitPatrolProgressPool.Has(unit) ||
-                    _aspect.WorkerResourceOrderPool.Has(unit))
-                {
+                if (_aspect.UnitHealthPool.Get(unit).IsDead)
                     continue;
-                }
-
-                if (_aspect.UnitCombatTargetPool.Has(unit))
-                    continue;
-
-                ref UnitMovement movement =
-                    ref _aspect.UnitMovementPool.Get(unit);
-
-                if (movement.HasDestination)
-                {
-                    _aspect.UnitAutoCombatSearchTimerPool.Get(unit).RemainingTime =
-                        _settings.AutoSearchInterval;
-                    continue;
-                }
 
                 ref UnitAutoCombatSearchTimer timer =
                     ref _aspect.UnitAutoCombatSearchTimerPool.Get(unit);
@@ -90,6 +81,8 @@ namespace Game.ECS.Systems.Combat
                 combatTarget.AttackCooldownRemaining = 0f;
                 combatTarget.AttackAnimationRemaining = 0f;
 
+                ref UnitMovement movement =
+                    ref _aspect.UnitMovementPool.Get(unit);
                 movement.HasDestination = false;
                 movement.PathRefreshTimer = 0f;
 

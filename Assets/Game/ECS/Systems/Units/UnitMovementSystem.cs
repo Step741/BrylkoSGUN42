@@ -117,10 +117,15 @@ namespace Game.ECS.Systems.Units
                 if (view.SetDestination(navHit.position))
                 {
                     movement.HasDestination = true;
+                    if (!_aspect.UnitManualMoveOrderPool.Has(entity))
+                        _aspect.UnitManualMoveOrderPool.Add(entity);
                     animation.Current = UnitAnimationId.Run;
                 }
                 else
                 {
+                    movement.HasDestination = false;
+                    if (_aspect.UnitManualMoveOrderPool.Has(entity))
+                        _aspect.UnitManualMoveOrderPool.Del(entity);
                     animation.Current = UnitAnimationId.Idle;
                 }
             }

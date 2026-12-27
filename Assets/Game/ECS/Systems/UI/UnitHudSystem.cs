@@ -9,14 +9,14 @@ namespace Game.ECS.Systems.UI
 {
     public sealed class UnitHudSystem : IProtoInitSystem, IProtoRunSystem
     {
-        private IUnitHud _hud;
+        private IUnitHudPresenter _presenter;
         private IUnitViewPool _viewPool;
         private ProtoIt _selectedUnits;
 
         public void Init(IProtoSystems systems)
         {
             Dictionary<System.Type, object> services = systems.Services();
-            _hud = EcsServiceResolver.Get<IUnitHud>(services);
+            _presenter = EcsServiceResolver.Get<IUnitHudPresenter>(services);
             _viewPool = EcsServiceResolver.Get<IUnitViewPool>(services);
 
             _selectedUnits = new ProtoIt(new[] { typeof(Selected) });
@@ -29,8 +29,8 @@ namespace Game.ECS.Systems.UI
             foreach (ProtoEntity entity in _selectedUnits)
                 selectedCount++;
 
-            _hud.UpdateSelectedCount(selectedCount);
-            _hud.UpdatePoolCounts(
+            _presenter?.PresentSelectedCount(selectedCount);
+            _presenter?.PresentPoolCounts(
                 _viewPool.GetFreeCount(UnitViewIds.Worker),
                 _viewPool.GetTotalCount(UnitViewIds.Worker),
                 _viewPool.GetFreeCount(UnitViewIds.Soldier),

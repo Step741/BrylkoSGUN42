@@ -115,6 +115,7 @@ namespace Game.UnityBridge.Startup
         private UnitPatrolRoute patrolRoute;
         private ResourceSceneRegistry resourceSceneRegistry;
         private ResourceHudPresenter resourceHudPresenter;
+        private UnitHudPresenter unitHudPresenter;
 
         private UnitPathSettings pathSettings;
         private UnitSeparationSettings separationSettings;
@@ -150,6 +151,7 @@ namespace Game.UnityBridge.Startup
                 resourceSources,
                 resourceBaseView);
             resourceHudPresenter = new ResourceHudPresenter(resourceHudView);
+            unitHudPresenter = new UnitHudPresenter(unitHudView);
 
             UnitSpawnSettings spawnSettings = new UnitSpawnSettings(
                 spawnPoint,
@@ -219,7 +221,7 @@ namespace Game.UnityBridge.Startup
                 .AddService(pathSettings)
                 .AddService(separationSettings)
                 .AddService(combatSettings)
-                .AddService(unitHudView)
+                .AddService(unitHudPresenter)
                 .AddService(resourceHudPresenter)
 
                 .AddModule(new UnityModule())

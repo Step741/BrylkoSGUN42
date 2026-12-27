@@ -9,6 +9,7 @@ namespace Game.ECS.Aspects
 
         public ProtoPool<UnitViewId> UnitViewIdPool;
         public ProtoPool<UnitMovement> UnitMovementPool;
+        public ProtoPool<UnitManualMoveOrder> UnitManualMoveOrderPool;
         public ProtoPool<FormationSlot> FormationSlotPool;
         public ProtoPool<Selected> SelectedPool;
         public ProtoPool<UnitViewLink> UnitViewLinkPool;
@@ -41,6 +42,7 @@ namespace Game.ECS.Aspects
 
             UnitViewIdPool = new ProtoPool<UnitViewId>();
             UnitMovementPool = new ProtoPool<UnitMovement>();
+            UnitManualMoveOrderPool = new ProtoPool<UnitManualMoveOrder>();
             FormationSlotPool = new ProtoPool<FormationSlot>();
             SelectedPool = new ProtoPool<Selected>();
             UnitViewLinkPool = new ProtoPool<UnitViewLink>();
@@ -66,6 +68,7 @@ namespace Game.ECS.Aspects
 
             world.AddPool(UnitViewIdPool);
             world.AddPool(UnitMovementPool);
+            world.AddPool(UnitManualMoveOrderPool);
             world.AddPool(FormationSlotPool);
             world.AddPool(SelectedPool);
             world.AddPool(UnitViewLinkPool);

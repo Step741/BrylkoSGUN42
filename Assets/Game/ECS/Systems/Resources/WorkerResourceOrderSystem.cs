@@ -127,6 +127,8 @@ namespace Game.ECS.Systems.Resources
 
                 if (_aspect.UnitCombatTargetPool.Has(worker))
                     _aspect.UnitCombatTargetPool.Del(worker);
+                if (_aspect.UnitManualMoveOrderPool.Has(worker))
+                    _aspect.UnitManualMoveOrderPool.Del(worker);
 
                 WorkerResourceNavigation.ClearStages(_aspect, worker);
 

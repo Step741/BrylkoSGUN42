@@ -116,6 +116,8 @@ namespace Game.ECS.Systems.Patrol
         {
             if (_aspect.UnitCombatTargetPool.Has(entity))
                 _aspect.UnitCombatTargetPool.Del(entity);
+            if (_aspect.UnitManualMoveOrderPool.Has(entity))
+                _aspect.UnitManualMoveOrderPool.Del(entity);
 
             if (_aspect.WorkerResourceOrderPool.Has(entity))
                 _aspect.WorkerResourceOrderPool.Del(entity);

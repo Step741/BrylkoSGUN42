@@ -97,6 +97,9 @@ namespace Game.ECS.Systems.Combat
                     continue;
                 }
 
+                if (_aspect.UnitManualMoveOrderPool.Has(attacker))
+                    _aspect.UnitManualMoveOrderPool.Del(attacker);
+
                 if (_aspect.UnitCombatTargetPool.Has(attacker))
                 {
                     ref UnitCombatTarget currentTarget =
