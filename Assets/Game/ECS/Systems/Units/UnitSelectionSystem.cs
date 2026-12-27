@@ -29,7 +29,12 @@ namespace Game.ECS.Systems.Units
             _selectedUnits = new ProtoIt(new[] { typeof(Selected) });
             _selectedUnits.Init(world);
 
-            _activeUnits = new ProtoIt(new[] { typeof(UnitViewId), typeof(UnitViewLink) });
+            _activeUnits = new ProtoIt(new[]
+            {
+                typeof(UnitTeam),
+                typeof(UnitViewId),
+                typeof(UnitViewLink)
+            });
             _activeUnits.Init(world);
         }
 
@@ -38,10 +43,19 @@ namespace Game.ECS.Systems.Units
             if (!_commands.TryConsume(_requestedViews))
                 return;
 
-            ClearSelection();
             _activeEntities.Clear();
             foreach (ProtoEntity entity in _activeUnits)
                 _activeEntities.Add(entity);
+
+            // Clicking an enemy must not clear the player's current selection.
+            // An empty request (clicking the ground) still clears it.
+            if (_requestedViews.Count > 0 && !ContainsPlayerViewRequest())
+            {
+                _requestedViews.Clear();
+                return;
+            }
+
+            ClearSelection();
 
             for (int requestedIndex = 0; requestedIndex < _requestedViews.Count; requestedIndex++)
             {
@@ -52,6 +66,11 @@ namespace Game.ECS.Systems.Units
                 for (int entityIndex = 0; entityIndex < _activeEntities.Count; entityIndex++)
                 {
                     ProtoEntity entity = _activeEntities[entityIndex];
+
+                    // Player selection must never include enemy entities.
+                    if (_aspect.UnitTeamPool.Get(entity).Value != UnitTeamId.Player)
+                        continue;
+
                     IUnitView linkedView = _aspect.UnitViewLinkPool.Get(entity).View;
 
                     if (!ReferenceEquals(linkedView, requestedView))
@@ -66,6 +85,30 @@ namespace Game.ECS.Systems.Units
             }
 
             _requestedViews.Clear();
+        }
+
+        private bool ContainsPlayerViewRequest()
+        {
+            for (int requestedIndex = 0; requestedIndex < _requestedViews.Count; requestedIndex++)
+            {
+                IUnitView requestedView = _requestedViews[requestedIndex];
+                if (requestedView == null)
+                    continue;
+
+                for (int entityIndex = 0; entityIndex < _activeEntities.Count; entityIndex++)
+                {
+                    ProtoEntity entity = _activeEntities[entityIndex];
+
+                    if (_aspect.UnitTeamPool.Get(entity).Value != UnitTeamId.Player)
+                        continue;
+
+                    IUnitView linkedView = _aspect.UnitViewLinkPool.Get(entity).View;
+                    if (ReferenceEquals(linkedView, requestedView))
+                        return true;
+                }
+            }
+
+            return false;
         }
 
         private void ClearSelection()

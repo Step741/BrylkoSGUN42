@@ -7,6 +7,7 @@ using Leopotam.EcsProto.Unity;
 using Game.ECS.Aspects;
 using Game.ECS.Systems.Units;
 using Game.ECS.Systems.UI;
+using Game.ECS.Systems.Combat;
 
 using Game.Views.Units;
 using Game.Shared;
@@ -34,13 +35,10 @@ namespace Game.UnityBridge.Startup
         [SerializeField] private int reinforcementCount = 1;
 
         [Header("Selection")]
-        [SerializeField]
-        private UnitSelectionInputBridge selectionInputBridge;
+        [SerializeField] private UnitSelectionInputBridge selectionInputBridge;
 
         [Header("Movement")]
-        [SerializeField]
-        private UnitOrderInputBridge orderInputBridge;
-
+        [SerializeField] private UnitOrderInputBridge orderInputBridge;
         [SerializeField] private float formationSpacing = 1.5f;
         [SerializeField] private float formationSampleDistance = 2f;
 
@@ -54,9 +52,24 @@ namespace Game.UnityBridge.Startup
         [SerializeField] private float separationStrength = 3f;
         [SerializeField] private float separationMaxSpeed = 1.5f;
 
+        [Header("Combat")]
+        [Min(0.1f)]
+        [SerializeField] private float attackRange = 1.6f;
+        [Min(0f)]
+        [SerializeField] private float attackDamage = 15f;
+        [Min(0.1f)]
+        [SerializeField] private float attackCooldown = 1.25f;
+        [Min(0.05f)]
+        [SerializeField] private float attackAnimationDuration = 0.65f;
+        [Min(0.05f)]
+        [SerializeField] private float pursuitRefreshInterval = 0.4f;
+        [Min(0.1f)]
+        [SerializeField] private float combatNavMeshSampleDistance = 2f;
+        [Min(0.1f)]
+        [SerializeField] private float deathAnimationDuration = 1.5f;
+
         [Header("HUD")]
-        [SerializeField]
-        private UnitHudView unitHudView;
+        [SerializeField] private UnitHudView unitHudView;
 
         private ProtoWorld world;
         private IProtoSystems systems;
@@ -66,9 +79,11 @@ namespace Game.UnityBridge.Startup
         private UnitSelectionCommandService selectionCommands;
         private UnitViewRegistry viewRegistry;
         private UnitMoveCommandService moveCommands;
+        private UnitAttackCommandService attackCommands;
 
         private UnitPathSettings pathSettings;
         private UnitSeparationSettings separationSettings;
+        private UnitCombatSettings combatSettings;
 
         private void Start()
         {
@@ -80,7 +95,6 @@ namespace Game.UnityBridge.Startup
 
             // Prewarm all view pools before ECS starts.
             viewPool = new UnitViewPoolService();
-
             if (!viewPool.Warmup(unitViewCatalog, transform))
             {
                 enabled = false;
@@ -91,18 +105,17 @@ namespace Game.UnityBridge.Startup
             selectionCommands = new UnitSelectionCommandService();
             viewRegistry = new UnitViewRegistry();
             moveCommands = new UnitMoveCommandService();
+            attackCommands = new UnitAttackCommandService();
 
-            UnitSpawnSettings spawnSettings =
-                new UnitSpawnSettings(
-                    spawnPoint,
-                    spawnRadius,
-                    sampleDistance,
-                    unitSpeed);
+            UnitSpawnSettings spawnSettings = new UnitSpawnSettings(
+                spawnPoint,
+                spawnRadius,
+                sampleDistance,
+                unitSpeed);
 
-            UnitFormationSettings formationSettings =
-                new UnitFormationSettings(
-                    formationSpacing,
-                    formationSampleDistance);
+            UnitFormationSettings formationSettings = new UnitFormationSettings(
+                formationSpacing,
+                formationSampleDistance);
 
             pathSettings = new UnitPathSettings(
                 pathRefreshInterval,
@@ -114,15 +127,20 @@ namespace Game.UnityBridge.Startup
                 separationStrength,
                 separationMaxSpeed);
 
+            combatSettings = new UnitCombatSettings(
+                attackRange,
+                attackDamage,
+                attackCooldown,
+                attackAnimationDuration,
+                pursuitRefreshInterval,
+                combatNavMeshSampleDistance,
+                deathAnimationDuration);
+
             if (selectionInputBridge != null)
-            {
-                selectionInputBridge.Initialize(
-                    selectionCommands,
-                    viewRegistry);
-            }
+                selectionInputBridge.Initialize(selectionCommands, viewRegistry);
 
             if (orderInputBridge != null)
-                orderInputBridge.Initialize(moveCommands);
+                orderInputBridge.Initialize(moveCommands, attackCommands);
 
             world = new ProtoWorld(new GameAspect());
             systems = new ProtoSystems(world);
@@ -134,18 +152,27 @@ namespace Game.UnityBridge.Startup
                 .AddService(selectionCommands)
                 .AddService(viewRegistry)
                 .AddService(moveCommands)
+                .AddService(attackCommands)
                 .AddService(formationSettings)
                 .AddService(pathSettings)
                 .AddService(separationSettings)
+                .AddService(combatSettings)
                 .AddService(unitHudView)
 
                 .AddModule(new UnityModule())
 
                 .AddSystem(new UnitLifecycleSystem())
                 .AddSystem(new UnitSelectionSystem())
+                .AddSystem(new UnitCombatOrderSystem())
                 .AddSystem(new UnitMovementSystem())
                 .AddSystem(new UnitPathRefreshSystem())
+                .AddSystem(new UnitCombatPursuitSystem())
+                .AddSystem(new UnitCombatAttackSystem())
+                .AddSystem(new UnitDamageApplySystem())
+                .AddSystem(new UnitCombatTargetCleanupSystem())
                 .AddSystem(new UnitSeparationSystem())
+                .AddSystem(new UnitAnimationSystem())
+                .AddSystem(new UnitDeathReturnSystem())
                 .AddSystem(new UnitHudSystem())
 
                 .Init();
@@ -157,23 +184,18 @@ namespace Game.UnityBridge.Startup
                 return;
 
             Keyboard keyboard = Keyboard.current;
-
             if (keyboard != null && commands != null)
             {
                 int count = Mathf.Max(1, reinforcementCount);
 
                 if (keyboard.gKey.wasPressedThisFrame)
                     commands.RequestSpawn(UnitViewIds.Worker, count);
-
                 if (keyboard.hKey.wasPressedThisFrame)
                     commands.RequestSpawn(UnitViewIds.Soldier, count);
-
                 if (keyboard.jKey.wasPressedThisFrame)
                     commands.RequestSpawn(UnitViewIds.Enemy, count);
-
                 if (keyboard.rKey.wasPressedThisFrame)
                     commands.RequestReleaseAll();
-
                 if (keyboard.tKey.wasPressedThisFrame)
                     commands.RequestReleaseSelected();
             }

@@ -1,6 +1,4 @@
-
 using System.Collections.Generic;
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 using Leopotam.EcsProto;
@@ -12,17 +10,13 @@ using Game.Shared.Services;
 
 namespace Game.ECS.Systems.Units
 {
-    public sealed class UnitMovementSystem :
-        IProtoInitSystem,
-        IProtoRunSystem
+    public sealed class UnitMovementSystem : IProtoInitSystem, IProtoRunSystem
     {
         private GameAspect _aspect;
         private UnitMoveCommandService _commands;
         private UnitFormationSettings _formationSettings;
-
-        private ProtoIt _selectedUnits;
-
         private UnitPathSettings _pathSettings;
+        private ProtoIt _selectedUnits;
 
         private readonly List<ProtoEntity> _selectedEntities =
             new List<ProtoEntity>();
@@ -30,33 +24,28 @@ namespace Game.ECS.Systems.Units
         public void Init(IProtoSystems systems)
         {
             ProtoWorld world = systems.World();
+            _aspect = (GameAspect)world.Aspect(typeof(GameAspect));
 
-            _aspect =
-                (GameAspect)world.Aspect(typeof(GameAspect));
+            Dictionary<System.Type, object> services = systems.Services();
 
-            Dictionary<Type, object> services =
-                systems.Services();
-
-            _commands =
-                services[typeof(UnitMoveCommandService)]
+            _commands = services[typeof(UnitMoveCommandService)]
                 as UnitMoveCommandService;
 
-            _formationSettings =
-                services[typeof(UnitFormationSettings)]
+            _formationSettings = services[typeof(UnitFormationSettings)]
                 as UnitFormationSettings;
 
-            _selectedUnits = new ProtoIt(
-                new[]
-                {
-                    typeof(Selected),
-                    typeof(UnitMovement),
-                    typeof(UnitViewLink),
-                    typeof(FormationSlot)
-                });
-
-            _pathSettings =
-                services[typeof(UnitPathSettings)]
+            _pathSettings = services[typeof(UnitPathSettings)]
                 as UnitPathSettings;
+
+            _selectedUnits = new ProtoIt(new[]
+            {
+                typeof(Selected),
+                typeof(UnitTeam),
+                typeof(UnitMovement),
+                typeof(UnitViewLink),
+                typeof(FormationSlot),
+                typeof(UnitAnimationState)
+            });
 
             _selectedUnits.Init(world);
         }
@@ -69,10 +58,12 @@ namespace Game.ECS.Systems.Units
             _selectedEntities.Clear();
 
             foreach (ProtoEntity entity in _selectedUnits)
-                _selectedEntities.Add(entity);
+            {
+                if (_aspect.UnitTeamPool.Get(entity).Value == UnitTeamId.Player)
+                    _selectedEntities.Add(entity);
+            }
 
             int count = _selectedEntities.Count;
-
             if (count == 0)
                 return;
 
@@ -82,26 +73,18 @@ namespace Game.ECS.Systems.Units
             for (int i = 0; i < count; i++)
             {
                 ProtoEntity entity = _selectedEntities[i];
-
                 int row = i / columns;
                 int column = i % columns;
 
-                int itemsInRow =
-                    Mathf.Min(columns, count - row * columns);
-
+                int itemsInRow = Mathf.Min(columns, count - row * columns);
                 float offsetX =
                     (column - (itemsInRow - 1) * 0.5f) *
                     _formationSettings.Spacing;
-
                 float offsetZ =
                     (row - (rows - 1) * 0.5f) *
                     _formationSettings.Spacing;
 
-                Vector3 offset = new Vector3(
-                    offsetX,
-                    0f,
-                    offsetZ);
-
+                Vector3 offset = new Vector3(offsetX, 0f, offsetZ);
                 Vector3 requestedPosition = destination + offset;
 
                 if (!NavMesh.SamplePosition(
@@ -109,39 +92,46 @@ namespace Game.ECS.Systems.Units
                     out NavMeshHit navHit,
                     _formationSettings.SampleDistance,
                     NavMesh.AllAreas))
-                {
                     continue;
-                }
 
                 ref FormationSlot slot =
                     ref _aspect.FormationSlotPool.Get(entity);
-
                 slot.Index = i;
                 slot.Offset = offset;
 
                 ref UnitMovement movement =
                     ref _aspect.UnitMovementPool.Get(entity);
-
                 movement.Destination = navHit.position;
-
                 movement.PathRefreshTimer = _pathSettings.RefreshInterval;
+                movement.HasDestination = false;
 
-                ref UnitViewLink link =
-                    ref _aspect.UnitViewLinkPool.Get(entity);
-
-                IUnitView view = link.View;
-
-                if (view == null)
+                IUnitView view = _aspect.UnitViewLinkPool.Get(entity).View;
+                if (IsMissingView(view))
                     continue;
 
                 view.SetSpeed(movement.Speed);
 
+                ref UnitAnimationState animation =
+                    ref _aspect.UnitAnimationStatePool.Get(entity);
+
                 if (view.SetDestination(navHit.position))
                 {
                     movement.HasDestination = true;
-                    view.SetMovingAnimation(true);
+                    animation.Current = UnitAnimationId.Run;
+                }
+                else
+                {
+                    animation.Current = UnitAnimationId.Idle;
                 }
             }
+        }
+
+        private static bool IsMissingView(IUnitView view)
+        {
+            if (ReferenceEquals(view, null))
+                return true;
+
+            return view is UnityEngine.Object unityObject && unityObject == null;
         }
     }
 }

@@ -1,5 +1,3 @@
-
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using Leopotam.EcsProto;
@@ -11,34 +9,26 @@ using Game.Shared.Services;
 
 namespace Game.ECS.Systems.Units
 {
-    public sealed class UnitPathRefreshSystem :
-        IProtoInitSystem,
-        IProtoRunSystem
+    public sealed class UnitPathRefreshSystem : IProtoInitSystem, IProtoRunSystem
     {
         private GameAspect _aspect;
         private UnitPathSettings _settings;
-
         private ProtoIt _units;
 
         public void Init(IProtoSystems systems)
         {
             ProtoWorld world = systems.World();
-
             _aspect = (GameAspect)world.Aspect(typeof(GameAspect));
 
-            Dictionary<Type, object> services =
-                systems.Services();
+            Dictionary<System.Type, object> services = systems.Services();
+            _settings = services[typeof(UnitPathSettings)] as UnitPathSettings;
 
-            _settings =
-                services[typeof(UnitPathSettings)]
-                as UnitPathSettings;
-
-            _units = new ProtoIt(
-                new[]
-                {
-                    typeof(UnitMovement),
-                    typeof(UnitViewLink)
-                });
+            _units = new ProtoIt(new[]
+            {
+                typeof(UnitMovement),
+                typeof(UnitViewLink),
+                typeof(UnitAnimationState)
+            });
 
             _units.Init(world);
         }
@@ -55,10 +45,8 @@ namespace Game.ECS.Systems.Units
                 if (!movement.HasDestination)
                     continue;
 
-                IUnitView view =
-                    _aspect.UnitViewLinkPool.Get(entity).View;
-
-                if (view == null || !view.IsOnNavMesh)
+                IUnitView view = _aspect.UnitViewLinkPool.Get(entity).View;
+                if (IsMissingView(view) || !view.IsOnNavMesh)
                     continue;
 
                 if (view.IsPathPending)
@@ -67,26 +55,33 @@ namespace Game.ECS.Systems.Units
                 bool reached =
                     view.RemainingDistance <=
                         view.StoppingDistance + _settings.ArrivalTolerance &&
-                    view.VelocitySqrMagnitude <=
-                        _settings.StoppedVelocitySqr;
+                    view.VelocitySqrMagnitude <= _settings.StoppedVelocitySqr;
 
                 if (reached)
                 {
                     movement.HasDestination = false;
-                    view.SetMovingAnimation(false);
+
+                    ref UnitAnimationState animation =
+                        ref _aspect.UnitAnimationStatePool.Get(entity);
+                    animation.Current = UnitAnimationId.Idle;
                     continue;
                 }
 
                 movement.PathRefreshTimer -= deltaTime;
-
                 if (movement.PathRefreshTimer > 0f)
                     continue;
 
                 view.SetDestination(movement.Destination);
-
-                movement.PathRefreshTimer =
-                    _settings.RefreshInterval;
+                movement.PathRefreshTimer = _settings.RefreshInterval;
             }
+        }
+
+        private static bool IsMissingView(IUnitView view)
+        {
+            if (ReferenceEquals(view, null))
+                return true;
+
+            return view is UnityEngine.Object unityObject && unityObject == null;
         }
     }
 }

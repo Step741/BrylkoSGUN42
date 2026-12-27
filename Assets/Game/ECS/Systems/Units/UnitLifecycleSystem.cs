@@ -6,6 +6,7 @@ using Leopotam.EcsProto;
 
 using Game.ECS.Aspects;
 using Game.ECS.Components;
+using Game.Shared;
 using Game.Shared.Contracts;
 using Game.Shared.Services;
 
@@ -15,10 +16,10 @@ namespace Game.ECS.Systems.Units
     {
         private const int SpawnAttemptsPerUnit = 30;
         private const float MinimumSpawnSeparation = 0.5f;
+        private const float DefaultUnitHealth = 100f;
 
         private ProtoWorld _world;
         private GameAspect _aspect;
-
         private IUnitViewPool _viewPool;
         private UnitCommandService _commands;
         private UnitSpawnSettings _spawnSettings;
@@ -27,17 +28,10 @@ namespace Game.ECS.Systems.Units
         private ProtoIt _activeUnits;
         private ProtoIt _selectedUnits;
 
-        private readonly List<ProtoEntity> _entitiesToRelease =
-            new List<ProtoEntity>();
-
-        private readonly List<Vector3> _spawnPositions =
-            new List<Vector3>();
-
-        private readonly List<IUnitView> _acquiredViews =
-            new List<IUnitView>();
-
-        private readonly List<ProtoEntity> _createdEntities =
-            new List<ProtoEntity>();
+        private readonly List<ProtoEntity> _entitiesToRelease = new List<ProtoEntity>();
+        private readonly List<Vector3> _spawnPositions = new List<Vector3>();
+        private readonly List<IUnitView> _acquiredViews = new List<IUnitView>();
+        private readonly List<ProtoEntity> _createdEntities = new List<ProtoEntity>();
 
         public void Init(IProtoSystems systems)
         {
@@ -45,7 +39,6 @@ namespace Game.ECS.Systems.Units
             _aspect = (GameAspect)_world.Aspect(typeof(GameAspect));
 
             Dictionary<Type, object> services = systems.Services();
-
             _viewPool = EcsServiceResolver.Get<IUnitViewPool>(services);
             _commands = EcsServiceResolver.Get<UnitCommandService>(services);
             _spawnSettings = EcsServiceResolver.Get<UnitSpawnSettings>(services);
@@ -86,16 +79,20 @@ namespace Game.ECS.Systems.Units
             if (count <= 0)
                 return;
 
-            if (_spawnSettings == null || _spawnSettings.SpawnPoint == null)
+            if (!TryResolveTeam(viewId, out UnitTeamId teamId))
             {
                 Debug.LogWarning(
-                    "Reinforcement rejected: spawn point is not configured.");
+                    $"Reinforcement rejected: no team is configured for view ID {viewId}.");
                 return;
             }
 
-            // Preflight 1: the complete requested batch must be available.
-            int freeCount = _viewPool.GetFreeCount(viewId);
+            if (_spawnSettings == null || _spawnSettings.SpawnPoint == null)
+            {
+                Debug.LogWarning("Reinforcement rejected: spawn point is not configured.");
+                return;
+            }
 
+            int freeCount = _viewPool.GetFreeCount(viewId);
             if (!_viewPool.HasFreeCount(viewId, count))
             {
                 Debug.LogWarning(
@@ -104,11 +101,9 @@ namespace Game.ECS.Systems.Units
                 return;
             }
 
-            // Preflight 2: find a valid NavMesh position for every requested unit.
             if (!TryBuildSpawnPositions(count))
             {
                 _spawnPositions.Clear();
-
                 Debug.LogWarning(
                     $"Reinforcement rejected: could not find {count} valid " +
                     "spawn positions on the NavMesh. No units were created.");
@@ -118,7 +113,6 @@ namespace Game.ECS.Systems.Units
             _acquiredViews.Clear();
             _createdEntities.Clear();
 
-            // Acquire all views before creating any ECS entities.
             for (int i = 0; i < count; i++)
             {
                 if (_viewPool.TryGet(
@@ -131,9 +125,7 @@ namespace Game.ECS.Systems.Units
                     continue;
                 }
 
-                // Unexpected pool failure: return everything acquired so far.
                 ReturnAcquiredViews(viewId);
-
                 Debug.LogWarning(
                     $"Reinforcement rejected: pool acquisition failed for " +
                     $"view ID {viewId}. No ECS entities were created.");
@@ -141,11 +133,10 @@ namespace Game.ECS.Systems.Units
                 return;
             }
 
-            // All views are acquired. Now create the complete ECS batch.
             try
             {
                 for (int i = 0; i < count; i++)
-                    CreateUnitEntity(viewId, _acquiredViews[i]);
+                    CreateUnitEntity(viewId, teamId, _acquiredViews[i]);
 
                 _spawnPositions.Clear();
                 _acquiredViews.Clear();
@@ -153,18 +144,14 @@ namespace Game.ECS.Systems.Units
             }
             catch (Exception exception)
             {
-                // Roll back every entity that was created in this batch.
                 for (int i = _createdEntities.Count - 1; i >= 0; i--)
                 {
                     IUnitView view = _acquiredViews[i];
-
                     _viewRegistry.Unregister(view);
                     _world.DelEntity(_createdEntities[i]);
                 }
 
-                // Return every acquired visual, including any not yet bound.
                 ReturnAcquiredViews(viewId);
-
                 _spawnPositions.Clear();
 
                 Debug.LogError(
@@ -185,11 +172,8 @@ namespace Game.ECS.Systems.Units
                 for (int attempt = 0; attempt < SpawnAttemptsPerUnit; attempt++)
                 {
                     Vector2 offset =
-                        UnityEngine.Random.insideUnitCircle *
-                        _spawnSettings.SpawnRadius;
-
-                    Vector3 candidate =
-                        _spawnSettings.SpawnPoint.position +
+                        UnityEngine.Random.insideUnitCircle * _spawnSettings.SpawnRadius;
+                    Vector3 candidate = _spawnSettings.SpawnPoint.position +
                         new Vector3(offset.x, 0f, offset.y);
 
                     if (!NavMesh.SamplePosition(
@@ -197,9 +181,7 @@ namespace Game.ECS.Systems.Units
                         out NavMeshHit hit,
                         _spawnSettings.SampleDistance,
                         NavMesh.AllAreas))
-                    {
                         continue;
-                    }
 
                     if (!IsFarEnoughFromPreviousSpawns(hit.position))
                         continue;
@@ -218,14 +200,12 @@ namespace Game.ECS.Systems.Units
 
         private bool IsFarEnoughFromPreviousSpawns(Vector3 position)
         {
-            float minDistanceSqr =
-                MinimumSpawnSeparation * MinimumSpawnSeparation;
+            float minDistanceSqr = MinimumSpawnSeparation * MinimumSpawnSeparation;
 
             for (int i = 0; i < _spawnPositions.Count; i++)
             {
                 Vector3 delta = position - _spawnPositions[i];
                 delta.y = 0f;
-
                 if (delta.sqrMagnitude < minDistanceSqr)
                     return false;
             }
@@ -233,36 +213,58 @@ namespace Game.ECS.Systems.Units
             return true;
         }
 
-        private void CreateUnitEntity(int viewId, IUnitView view)
+        private void CreateUnitEntity(int viewId, UnitTeamId teamId, IUnitView view)
         {
             ref UnitViewId id =
                 ref _aspect.UnitViewIdPool.NewEntity(out ProtoEntity entity);
 
-            // Track the entity immediately so the batch can be rolled back.
             _createdEntities.Add(entity);
-
             id.Value = viewId;
+
+            ref UnitTeam team = ref _aspect.UnitTeamPool.Add(entity);
+            team.Value = teamId;
+
+            ref UnitHealth health = ref _aspect.UnitHealthPool.Add(entity);
+            health.Current = DefaultUnitHealth;
+            health.Max = DefaultUnitHealth;
+
+            ref UnitAnimationState animation =
+                ref _aspect.UnitAnimationStatePool.Add(entity);
+            animation.Current = UnitAnimationId.Idle;
+            animation.LastApplied = UnitAnimationId.Idle;
+            animation.HasApplied = false;
 
             _viewRegistry.Register(view);
 
-            ref UnitViewLink link =
-                ref _aspect.UnitViewLinkPool.Add(entity);
-
+            ref UnitViewLink link = ref _aspect.UnitViewLinkPool.Add(entity);
             link.View = view;
 
-            ref UnitMovement movement =
-                ref _aspect.UnitMovementPool.Add(entity);
-
+            ref UnitMovement movement = ref _aspect.UnitMovementPool.Add(entity);
             movement.Speed = _spawnSettings.DefaultSpeed;
             movement.Destination = view.Position;
             movement.PathRefreshTimer = 0f;
             movement.HasDestination = false;
 
-            ref FormationSlot slot =
-                ref _aspect.FormationSlotPool.Add(entity);
-
+            ref FormationSlot slot = ref _aspect.FormationSlotPool.Add(entity);
             slot.Index = 0;
             slot.Offset = Vector3.zero;
+        }
+
+        private static bool TryResolveTeam(int viewId, out UnitTeamId teamId)
+        {
+            switch (viewId)
+            {
+                case UnitViewIds.Worker:
+                case UnitViewIds.Soldier:
+                    teamId = UnitTeamId.Player;
+                    return true;
+                case UnitViewIds.Enemy:
+                    teamId = UnitTeamId.Enemy;
+                    return true;
+                default:
+                    teamId = default;
+                    return false;
+            }
         }
 
         private void ReturnAcquiredViews(int viewId)
@@ -270,7 +272,6 @@ namespace Game.ECS.Systems.Units
             for (int i = 0; i < _acquiredViews.Count; i++)
             {
                 IUnitView view = _acquiredViews[i];
-
                 _viewRegistry.Unregister(view);
                 _viewPool.Return(viewId, view);
             }
@@ -282,20 +283,16 @@ namespace Game.ECS.Systems.Units
         private void ReleaseSelectedUnits()
         {
             _entitiesToRelease.Clear();
-
             foreach (ProtoEntity entity in _selectedUnits)
                 _entitiesToRelease.Add(entity);
-
             ReleaseEntities(_entitiesToRelease);
         }
 
         private void ReleaseAllUnits()
         {
             _entitiesToRelease.Clear();
-
             foreach (ProtoEntity entity in _activeUnits)
                 _entitiesToRelease.Add(entity);
-
             ReleaseEntities(_entitiesToRelease);
         }
 
@@ -305,15 +302,10 @@ namespace Game.ECS.Systems.Units
             {
                 if (!_aspect.UnitViewIdPool.Has(entity) ||
                     !_aspect.UnitViewLinkPool.Has(entity))
-                {
                     continue;
-                }
 
-                int viewId =
-                    _aspect.UnitViewIdPool.Get(entity).Value;
-
-                IUnitView view =
-                    _aspect.UnitViewLinkPool.Get(entity).View;
+                int viewId = _aspect.UnitViewIdPool.Get(entity).Value;
+                IUnitView view = _aspect.UnitViewLinkPool.Get(entity).View;
 
                 if (IsMissingView(view))
                 {
@@ -342,7 +334,6 @@ namespace Game.ECS.Systems.Units
             if (ReferenceEquals(view, null))
                 return true;
 
-            // Handles Unity's destroyed-object null semantics through an interface.
             return view is UnityEngine.Object unityObject && unityObject == null;
         }
     }

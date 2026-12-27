@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 namespace Game.Shared.Contracts
@@ -18,7 +17,11 @@ namespace Game.Shared.Contracts
         bool SetDestination(Vector3 destination);
         void StopMovement();
 
+        void SetAnimationState(UnitAnimationId state);
+
+        // Kept as a compatibility wrapper for any older view-side callers.
         void SetMovingAnimation(bool isMoving);
+
         void SetSelected(bool selected);
         void SetSpeed(float speed);
         void ApplySeparation(Vector3 displacement);

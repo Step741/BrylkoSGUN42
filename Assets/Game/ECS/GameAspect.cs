@@ -12,11 +12,18 @@ namespace Game.ECS.Aspects
         public ProtoPool<FormationSlot> FormationSlotPool;
         public ProtoPool<Selected> SelectedPool;
         public ProtoPool<UnitViewLink> UnitViewLinkPool;
+        public ProtoPool<UnitTeam> UnitTeamPool;
+        public ProtoPool<UnitHealth> UnitHealthPool;
+        public ProtoPool<UnitAnimationState> UnitAnimationStatePool;
+
+        // Manual-combat components.
+        public ProtoPool<UnitCombatTarget> UnitCombatTargetPool;
+        public ProtoPool<UnitDamageEvent> UnitDamageEventPool;
+        public ProtoPool<UnitDeathState> UnitDeathStatePool;
 
         public void Init(ProtoWorld world)
         {
             _world = world;
-
             world.AddAspect(this);
 
             UnitViewIdPool = new ProtoPool<UnitViewId>();
@@ -24,12 +31,24 @@ namespace Game.ECS.Aspects
             FormationSlotPool = new ProtoPool<FormationSlot>();
             SelectedPool = new ProtoPool<Selected>();
             UnitViewLinkPool = new ProtoPool<UnitViewLink>();
+            UnitTeamPool = new ProtoPool<UnitTeam>();
+            UnitHealthPool = new ProtoPool<UnitHealth>();
+            UnitAnimationStatePool = new ProtoPool<UnitAnimationState>();
+            UnitCombatTargetPool = new ProtoPool<UnitCombatTarget>();
+            UnitDamageEventPool = new ProtoPool<UnitDamageEvent>();
+            UnitDeathStatePool = new ProtoPool<UnitDeathState>();
 
             world.AddPool(UnitViewIdPool);
             world.AddPool(UnitMovementPool);
             world.AddPool(FormationSlotPool);
             world.AddPool(SelectedPool);
             world.AddPool(UnitViewLinkPool);
+            world.AddPool(UnitTeamPool);
+            world.AddPool(UnitHealthPool);
+            world.AddPool(UnitAnimationStatePool);
+            world.AddPool(UnitCombatTargetPool);
+            world.AddPool(UnitDamageEventPool);
+            world.AddPool(UnitDeathStatePool);
         }
 
         public void PostInit()
