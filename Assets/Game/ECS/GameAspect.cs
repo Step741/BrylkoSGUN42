@@ -31,6 +31,7 @@ namespace Game.ECS.Aspects
         public ProtoPool<WorkerMovingToBase> WorkerMovingToBasePool;
         public ProtoPool<WorkerReturningToSource> WorkerReturningToSourcePool;
         public ProtoPool<WorkerResourceArrivalEvent> WorkerResourceArrivalEventPool;
+        public ProtoPool<UnitPatrolProgress> UnitPatrolProgressPool;
 
         public void Init(ProtoWorld world)
         {
@@ -59,6 +60,7 @@ namespace Game.ECS.Aspects
             WorkerMovingToBasePool = new ProtoPool<WorkerMovingToBase>();
             WorkerReturningToSourcePool = new ProtoPool<WorkerReturningToSource>();
             WorkerResourceArrivalEventPool = new ProtoPool<WorkerResourceArrivalEvent>();
+            UnitPatrolProgressPool = new ProtoPool<UnitPatrolProgress>();
 
             world.AddPool(UnitViewIdPool);
             world.AddPool(UnitMovementPool);
@@ -82,6 +84,7 @@ namespace Game.ECS.Aspects
             world.AddPool(WorkerMovingToBasePool);
             world.AddPool(WorkerReturningToSourcePool);
             world.AddPool(WorkerResourceArrivalEventPool);
+            world.AddPool(UnitPatrolProgressPool);
         }
 
         public void PostInit()

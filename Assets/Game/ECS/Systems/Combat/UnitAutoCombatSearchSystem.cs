@@ -52,16 +52,14 @@ namespace Game.ECS.Systems.Combat
             foreach (ProtoEntity unit in _searchers)
             {
                 if (_aspect.UnitHealthPool.Get(unit).IsDead ||
-                    _aspect.UnitDeathStatePool.Has(unit))
+                    _aspect.UnitDeathStatePool.Has(unit) ||
+                    _aspect.UnitPatrolProgressPool.Has(unit))
                 {
                     continue;
                 }
 
-                if (_aspect.UnitCombatTargetPool.Has(unit) ||
-                    _aspect.WorkerResourceOrderPool.Has(unit))
-                {
+                if (_aspect.UnitCombatTargetPool.Has(unit))
                     continue;
-                }
 
                 ref UnitMovement movement =
                     ref _aspect.UnitMovementPool.Get(unit);

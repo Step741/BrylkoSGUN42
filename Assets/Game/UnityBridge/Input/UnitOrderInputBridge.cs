@@ -23,15 +23,18 @@ namespace Game.UnityBridge.Input
         private UnitMoveCommandService _moveCommands;
         private UnitAttackCommandService _attackCommands;
         private ResourceGatherCommandService _resourceCommands;
+        private UnitPatrolCommandService _patrolCommands;
 
         public void Initialize(
             UnitMoveCommandService moveCommands,
             UnitAttackCommandService attackCommands,
-            ResourceGatherCommandService resourceCommands)
+            ResourceGatherCommandService resourceCommands,
+            UnitPatrolCommandService patrolCommands)
         {
             _moveCommands = moveCommands;
             _attackCommands = attackCommands;
             _resourceCommands = resourceCommands;
+            _patrolCommands = patrolCommands;
 
             if (mainCamera == null)
                 mainCamera = Camera.main;
@@ -42,6 +45,7 @@ namespace Game.UnityBridge.Input
             if (_moveCommands == null ||
                 _attackCommands == null ||
                 _resourceCommands == null ||
+                _patrolCommands == null ||
                 mainCamera == null)
             {
                 return;
@@ -58,6 +62,7 @@ namespace Game.UnityBridge.Input
                 UnitView target = unitHit.collider.GetComponentInParent<UnitView>();
                 if (target != null && target.IsActive)
                 {
+                    _patrolCommands.RequestCancelSelected();
                     _resourceCommands.RequestCancelSelected();
                     _attackCommands.RequestAttack(target);
                     return;
@@ -71,6 +76,7 @@ namespace Game.UnityBridge.Input
 
                 if (source != null && source.IsActive)
                 {
+                    _patrolCommands.RequestCancelSelected();
                     _attackCommands.RequestCancelSelected();
                     _resourceCommands.RequestCancelSelected();
                     _resourceCommands.RequestGather(source);
@@ -90,6 +96,7 @@ namespace Game.UnityBridge.Input
                 return;
             }
 
+            _patrolCommands.RequestCancelSelected();
             _attackCommands.RequestCancelSelected();
             _resourceCommands.RequestCancelSelected();
             _moveCommands.RequestMove(navHit.position);

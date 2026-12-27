@@ -9,6 +9,7 @@ using Game.ECS.Systems.Units;
 using Game.ECS.Systems.UI;
 using Game.ECS.Systems.Combat;
 using Game.ECS.Systems.Resources;
+using Game.ECS.Systems.Patrol;
 
 using Game.Views.Units;
 using Game.Views.Resources;
@@ -91,6 +92,11 @@ namespace Game.UnityBridge.Startup
         [Min(0.1f)]
         [SerializeField] private float resourceNavMeshSampleDistance = 3f;
 
+        [Header("Patrol")]
+        [SerializeField] private Transform[] patrolPoints = new Transform[5];
+        [Min(0.1f)]
+        [SerializeField] private float patrolNavMeshSampleDistance = 2f;
+
         [Header("HUD")]
         [SerializeField] private UnitHudView unitHudView;
         [SerializeField] private ResourceHudView resourceHudView;
@@ -105,6 +111,8 @@ namespace Game.UnityBridge.Startup
         private UnitMoveCommandService moveCommands;
         private UnitAttackCommandService attackCommands;
         private ResourceGatherCommandService resourceGatherCommands;
+        private UnitPatrolCommandService patrolCommands;
+        private UnitPatrolRoute patrolRoute;
         private ResourceSceneRegistry resourceSceneRegistry;
         private ResourceHudPresenter resourceHudPresenter;
 
@@ -134,6 +142,10 @@ namespace Game.UnityBridge.Startup
             moveCommands = new UnitMoveCommandService();
             attackCommands = new UnitAttackCommandService();
             resourceGatherCommands = new ResourceGatherCommandService();
+            patrolCommands = new UnitPatrolCommandService();
+            patrolRoute = new UnitPatrolRoute(
+                patrolPoints,
+                patrolNavMeshSampleDistance);
             resourceSceneRegistry = new ResourceSceneRegistry(
                 resourceSources,
                 resourceBaseView);
@@ -184,7 +196,8 @@ namespace Game.UnityBridge.Startup
                 orderInputBridge.Initialize(
                     moveCommands,
                     attackCommands,
-                    resourceGatherCommands);
+                    resourceGatherCommands,
+                    patrolCommands);
 
             world = new ProtoWorld(new GameAspect());
             systems = new ProtoSystems(world);
@@ -198,6 +211,8 @@ namespace Game.UnityBridge.Startup
                 .AddService(moveCommands)
                 .AddService(attackCommands)
                 .AddService(resourceGatherCommands)
+                .AddService(patrolCommands)
+                .AddService(patrolRoute)
                 .AddService(resourceWorkerSettings)
                 .AddService(resourceSceneRegistry)
                 .AddService(formationSettings)
@@ -212,10 +227,12 @@ namespace Game.UnityBridge.Startup
                 .AddSystem(new ResourceWorldInitializationSystem())
                 .AddSystem(new UnitLifecycleSystem())
                 .AddSystem(new UnitSelectionSystem())
+                .AddSystem(new UnitPatrolOrderSystem())
                 .AddSystem(new WorkerResourceOrderSystem())
                 .AddSystem(new UnitCombatOrderSystem())
                 .AddSystem(new UnitMovementSystem())
                 .AddSystem(new UnitPathRefreshSystem())
+                .AddSystem(new UnitPatrolMovementSystem())
                 .AddSystem(new WorkerResourceArrivalSystem())
                 .AddSystem(new WorkerResourceCycleSystem())
                 .AddSystem(new UnitAutoCombatSearchSystem())
@@ -252,6 +269,8 @@ namespace Game.UnityBridge.Startup
                     commands.RequestReleaseAll();
                 if (keyboard.tKey.wasPressedThisFrame)
                     commands.RequestReleaseSelected();
+                if (keyboard.pKey.wasPressedThisFrame)
+                    patrolCommands.RequestPatrol();
             }
 
             systems.Run();
